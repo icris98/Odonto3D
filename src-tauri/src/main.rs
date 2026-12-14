@@ -39,6 +39,7 @@ struct AppState {
     sucio: AtomicBool,
     pendiente: Mutex<Option<String>>,
     inicial_leido: AtomicBool,
+    upd_descargando: AtomicBool,
 }
 
 impl Default for AppState {
@@ -51,6 +52,7 @@ impl Default for AppState {
             sucio: AtomicBool::new(false),
             pendiente: Mutex::new(None),
             inicial_leido: AtomicBool::new(false),
+            upd_descargando: AtomicBool::new(false),
         }
     }
 }
@@ -1241,10 +1243,74 @@ async fn buscar_actualizacion(app: AppHandle) -> Value {
     })
 }
 
-/// Descarga el instalador de la última release, comprueba la firma del autor y solo entonces lo abre.
-/// Si la firma falta o no coincide, borra la descarga y no abre nada.
-#[tauri::command]
-async fn instalar_actualizacion(app: AppHandle) -> Result<Value, String> {
+fn limpiar_ver(ver: &str) -> String {
+    let mut out = String::new();
+    let mut prev_dot = true;
+    for c in ver.chars() {
+        if c.is_ascii_alphanumeric() || matches!(c, '-' | '_') {
+            out.push(c);
+            prev_dot = false;
+        } else if c == '.' && !prev_dot {
+            out.push(c);
+            prev_dot = true;
+        }
+        if out.len() >= 32 {
+            break;
+        }
+    }
+    out.trim_end_matches('.').to_string()
+}
+
+fn update_cache_dir(app: &AppHandle) -> PathBuf {
+    let dir = data_dir(app).join("actualizaciones");
+    carpeta_privada(&dir);
+    dir
+}
+
+fn verificar_archivo_firmado(ruta: &Path, papel: &str, sig: &str) -> bool {
+    use sha2::{Digest, Sha256};
+    use std::io::Read as _;
+    let Ok(mut f) = fs::File::open(ruta) else {
+        return false;
+    };
+    let mut h = Sha256::new();
+    let mut buf = [0u8; 65536];
+    let mut total: u64 = 0;
+    loop {
+        let Ok(n) = f.read(&mut buf) else {
+            return false;
+        };
+        if n == 0 {
+            break;
+        }
+        total += n as u64;
+        if total > LIMITE_INSTALADOR {
+            return false;
+        }
+        h.update(&buf[..n]);
+    }
+    let huella = h.finalize();
+    scan3d_core::firma::verificar_huella(FIRMA_PUBLICA, papel, &huella, sig)
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn detectar_bundle_app(exe: &Path) -> Option<PathBuf> {
+    let macos_dir = exe.parent()?;
+    if macos_dir.file_name().and_then(|n| n.to_str()) != Some("MacOS") {
+        return None;
+    }
+    let contents_dir = macos_dir.parent()?;
+    if contents_dir.file_name().and_then(|n| n.to_str()) != Some("Contents") {
+        return None;
+    }
+    let app_dir = contents_dir.parent()?;
+    if app_dir.extension().and_then(|e| e.to_str()) != Some("app") {
+        return None;
+    }
+    Some(app_dir.to_path_buf())
+}
+
+async fn descargar_instalador_verificado(app: &AppHandle) -> Result<(String, PathBuf), String> {
     use sha2::{Digest, Sha256};
     use std::io::Write as _;
     if FIRMA_PUBLICA.is_empty() {
@@ -1256,14 +1322,18 @@ async fn instalar_actualizacion(app: AppHandle) -> Result<Value, String> {
         .build()
         .map_err(|_| "Sin conexión".to_string())?;
     let j = ultima_release(&client).await?;
-    let ver = j
+    let ver_raw = j
         .get("tag_name")
         .and_then(|v| v.as_str())
         .unwrap_or("")
         .trim_start_matches('v')
         .to_string();
-    if ver.is_empty() || parse_semver(&ver) <= parse_semver(&actual) {
+    if ver_raw.is_empty() || parse_semver(&ver_raw) <= parse_semver(&actual) {
         return Err("No hay una versión nueva.".into());
+    }
+    let ver = limpiar_ver(&ver_raw);
+    if ver.is_empty() {
+        return Err("Versión de actualización inválida.".into());
     }
     let assets = assets_release(&j);
     let (url, sig_url) = instalador_firmado(&assets)
@@ -1272,18 +1342,37 @@ async fn instalar_actualizacion(app: AppHandle) -> Result<Value, String> {
         .await
         .ok_or_else(|| "No se pudo descargar la firma.".to_string())?;
 
-    let dir = app.path().download_dir().unwrap_or_else(|_| std::env::temp_dir());
+    let dir = update_cache_dir(app);
     let ext = if cfg!(target_os = "macos") { "dmg" } else { "exe" };
     let final_path = dir.join(format!("Scan3D-{ver}.{ext}"));
+
+    // Si ya se descargó en segundo plano, re-verifica su firma criptográfica antes de usarlo.
+    if final_path.is_file() {
+        let p_chk = final_path.clone();
+        let s_chk = sig.clone();
+        let ok = tauri::async_runtime::spawn_blocking(move || {
+            verificar_archivo_firmado(&p_chk, papel_instalador(), &s_chk)
+        })
+        .await
+        .unwrap_or(false);
+        if ok {
+            let _ = app.emit("actualizacion-lista", json!({ "version": ver }));
+            return Ok((ver, final_path));
+        }
+        let _ = fs::remove_file(&final_path);
+    }
+
     let tmp_path = dir.join(format!("Scan3D-{ver}.{ext}.parcial"));
     let descarga = async {
         let mut r = client.get(&url).send().await.map_err(|_| ())?;
         if !r.status().is_success() {
             return Err(());
         }
+        let total_esperado = r.content_length().unwrap_or(0);
         let mut f = fs::File::create(&tmp_path).map_err(|_| ())?;
         let mut h = Sha256::new();
         let mut total: u64 = 0;
+        let mut ult_pct: u64 = 0;
         while let Some(c) = r.chunk().await.map_err(|_| ())? {
             total += c.len() as u64;
             if total > LIMITE_INSTALADOR {
@@ -1291,6 +1380,16 @@ async fn instalar_actualizacion(app: AppHandle) -> Result<Value, String> {
             }
             h.update(&c);
             f.write_all(&c).map_err(|_| ())?;
+            if total_esperado > 0 {
+                let pct = ((total * 100) / total_esperado).min(99);
+                if pct >= ult_pct + 5 {
+                    ult_pct = pct;
+                    let _ = app.emit(
+                        "actualizacion-progreso",
+                        json!({ "version": ver, "pct": pct }),
+                    );
+                }
+            }
         }
         f.flush().map_err(|_| ())?;
         Ok::<_, ()>(h.finalize())
@@ -1307,10 +1406,265 @@ async fn instalar_actualizacion(app: AppHandle) -> Result<Value, String> {
         return Err("La firma no coincide. La descarga se borró y no se instaló nada.".into());
     }
     fs::rename(&tmp_path, &final_path).map_err(|e| e.to_string())?;
+    // Limpia instaladores de versiones anteriores en el caché privado
+    if let Ok(rd) = fs::read_dir(&dir) {
+        for e in rd.flatten() {
+            let p = e.path();
+            if p != final_path && p.is_file() {
+                if let Some(n) = p.file_name().and_then(|x| x.to_str()) {
+                    if n.starts_with("Scan3D-") {
+                        let _ = fs::remove_file(&p);
+                    }
+                }
+            }
+        }
+    }
+    let _ = app.emit("actualizacion-progreso", json!({ "version": ver, "pct": 100 }));
+    let _ = app.emit("actualizacion-lista", json!({ "version": ver }));
+    Ok((ver, final_path))
+}
+
+/// Descarga y verifica en segundo plano la última versión firmada (sin abrir navegador ni interrumpir al usuario).
+#[tauri::command]
+async fn preparar_actualizacion(app: AppHandle, state: State<'_, AppState>) -> Result<Value, String> {
+    if state.upd_descargando.swap(true, Ordering::SeqCst) {
+        return Ok(json!({ "ok": true, "enCurso": true }));
+    }
+    let res = descargar_instalador_verificado(&app).await;
+    state.upd_descargando.store(false, Ordering::SeqCst);
+    let (ver, _) = res?;
+    Ok(json!({ "ok": true, "version": ver, "listo": true }))
+}
+
+#[cfg(target_os = "macos")]
+fn aplicar_actualizacion_auto(app: &AppHandle, dmg_path: &Path, ver: &str) -> Result<bool, String> {
+    use std::os::unix::fs::PermissionsExt;
+    use std::process::Stdio;
+
+    let Ok(exe) = std::env::current_exe() else {
+        return Ok(false);
+    };
+    let Some(target_app) = detectar_bundle_app(&exe) else {
+        return Ok(false);
+    };
+    let Some(parent_dir) = target_app.parent() else {
+        return Ok(false);
+    };
+    // Comprueba que el usuario tenga permiso de escritura sobre la carpeta de la app (ej. /Applications)
+    let probe = parent_dir.join(format!(".scan3d_upd_probe_{}", std::process::id()));
+    if fs::write(&probe, b"").is_err() {
+        return Ok(false);
+    }
+    let _ = fs::remove_file(&probe);
+
+    let base_dir = update_cache_dir(app);
+    let mnt_dir = base_dir.join(format!("mnt-{ver}"));
+    let stage_dir = base_dir.join(format!("stage-{ver}"));
+    let _ = fs::remove_dir_all(&stage_dir);
+    carpeta_privada(&mnt_dir);
+    carpeta_privada(&stage_dir);
+
+    let attach = Command::new("hdiutil")
+        .arg("attach")
+        .arg(dmg_path)
+        .arg("-mountpoint")
+        .arg(&mnt_dir)
+        .args(["-nobrowse", "-readonly", "-quiet"])
+        .status()
+        .map_err(|e| format!("No se pudo montar el instalador: {e}"))?;
+    if !attach.success() {
+        let _ = fs::remove_dir_all(&mnt_dir);
+        let _ = fs::remove_dir_all(&stage_dir);
+        return Err("No se pudo abrir el paquete de actualización.".into());
+    }
+
+    let mut src_app = mnt_dir.join("Scan 3D.app");
+    if !src_app.is_dir() {
+        if let Ok(rd) = fs::read_dir(&mnt_dir) {
+            for e in rd.flatten() {
+                if e.path().extension().and_then(|x| x.to_str()) == Some("app") {
+                    src_app = e.path();
+                    break;
+                }
+            }
+        }
+    }
+
+    let staged_app = stage_dir.join("Scan 3D.app");
+    let copiar_ok = if src_app.is_dir() {
+        let cs_ok = Command::new("codesign")
+            .args(["--verify", "--deep", "--strict"])
+            .arg(&src_app)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if !cs_ok {
+            false
+        } else {
+            Command::new("ditto")
+                .arg(&src_app)
+                .arg(&staged_app)
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false)
+        }
+    } else {
+        false
+    };
+
+    let _ = Command::new("hdiutil")
+        .arg("detach")
+        .arg(&mnt_dir)
+        .args(["-force", "-quiet"])
+        .status();
+    let _ = fs::remove_dir_all(&mnt_dir);
+
+    if !copiar_ok || !staged_app.is_dir() {
+        let _ = fs::remove_dir_all(&stage_dir);
+        return Err("La copia dentro del instalador no pasó la verificación de macOS.".into());
+    }
+    let _ = Command::new("xattr")
+        .args(["-dr", "com.apple.quarantine"])
+        .arg(&staged_app)
+        .status();
+
+    let script_path = stage_dir.join("aplicar.sh");
+    let script = r#"#!/bin/sh
+PID="$1"
+DST="$2"
+SRC="$3"
+STAGE="$4"
+DMG="$5"
+i=0
+while [ "$i" -lt 60 ] && kill -0 "$PID" 2>/dev/null; do
+  sleep 0.25
+  i=$((i + 1))
+done
+BAK="${DST}.anterior"
+rm -rf "$BAK"
+if mv "$DST" "$BAK"; then
+  if mv "$SRC" "$DST"; then
+    rm -rf "$BAK"
+  else
+    mv "$BAK" "$DST" 2>/dev/null || true
+    exit 1
+  fi
+else
+  exit 1
+fi
+xattr -dr com.apple.quarantine "$DST" 2>/dev/null || true
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$DST" 2>/dev/null || true
+rm -rf "$STAGE" "$DMG" 2>/dev/null || true
+open "$DST"
+"#;
+    fs::write(&script_path, script).map_err(|e| e.to_string())?;
+    let _ = fs::set_permissions(&script_path, fs::Permissions::from_mode(0o700));
+
+    Command::new("/usr/bin/nohup")
+        .arg("/bin/sh")
+        .arg(&script_path)
+        .arg(std::process::id().to_string())
+        .arg(&target_app)
+        .arg(&staged_app)
+        .arg(&stage_dir)
+        .arg(dmg_path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("No se pudo lanzar el instalador automático: {e}"))?;
+
+    Ok(true)
+}
+
+#[cfg(target_os = "windows")]
+fn aplicar_actualizacion_auto(app: &AppHandle, exe_path: &Path, ver: &str) -> Result<bool, String> {
+    use std::os::windows::process::CommandExt;
+    use std::process::Stdio;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+    const DETACHED_PROCESS: u32 = 0x00000008;
+
+    let cur_exe = std::env::current_exe().unwrap_or_default();
+    let base_dir = update_cache_dir(app);
+    let script_path = base_dir.join(format!("aplicar-{ver}.ps1"));
+    let script = r#"param(
+  [int]$AppPid,
+  [string]$Installer,
+  [string]$ExePath
+)
+$ErrorActionPreference = 'SilentlyContinue'
+try { Wait-Process -Id $AppPid -Timeout 15 } catch {}
+Start-Sleep -Milliseconds 350
+$p = Start-Process -FilePath $Installer -ArgumentList '/S' -Wait -PassThru
+if ($p -and $p.ExitCode -eq 0) {
+  Remove-Item -LiteralPath $Installer -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Milliseconds 450
+  $target = $ExePath
+  if (-not (Test-Path -LiteralPath $target)) {
+    $alt = Join-Path $env:LOCALAPPDATA 'Scan 3D\Scan 3D.exe'
+    if (Test-Path -LiteralPath $alt) { $target = $alt }
+  }
+  if ($target -and (Test-Path -LiteralPath $target)) {
+    Start-Process -FilePath $target
+  }
+} else {
+  Start-Process -FilePath $Installer
+}
+Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue
+"#;
+    fs::write(&script_path, script).map_err(|e| e.to_string())?;
+
+    Command::new("powershell")
+        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File"])
+        .arg(&script_path)
+        .arg("-AppPid")
+        .arg(std::process::id().to_string())
+        .arg("-Installer")
+        .arg(exe_path)
+        .arg("-ExePath")
+        .arg(&cur_exe)
+        .creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("No se pudo lanzar el instalador silencioso: {e}"))?;
+
+    Ok(true)
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+fn aplicar_actualizacion_auto(_app: &AppHandle, _path: &Path, _ver: &str) -> Result<bool, String> {
+    Ok(false)
+}
+
+/// Descarga el instalador de la última release (si no está ya verificado en caché), comprueba la firma del autor
+/// y lo aplica en segundo plano sin abrir el navegador, reiniciando la app automáticamente (Mac y Windows).
+#[tauri::command]
+async fn instalar_actualizacion(app: AppHandle) -> Result<Value, String> {
+    let (ver, final_path) = descargar_instalador_verificado(&app).await?;
+    let app_for_apply = app.clone();
+    let path_for_apply = final_path.clone();
+    let ver_for_apply = ver.clone();
+    let auto = tauri::async_runtime::spawn_blocking(move || {
+        aplicar_actualizacion_auto(&app_for_apply, &path_for_apply, &ver_for_apply)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+
+    if auto {
+        let app_exit = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(350));
+            app_exit.exit(0);
+        });
+        return Ok(json!({ "ok": true, "version": ver, "automatico": true }));
+    }
+
     let _ = app
         .opener()
         .open_path(final_path.to_string_lossy().to_string(), None::<&str>);
-    Ok(json!({ "ok": true, "version": ver, "ruta": final_path.to_string_lossy() }))
+    Ok(json!({ "ok": true, "version": ver, "automatico": false, "ruta": final_path.to_string_lossy() }))
 }
 
 #[tauri::command]
@@ -1486,6 +1840,7 @@ fn main() {
             carga_fallo,
             sucio,
             buscar_actualizacion,
+            preparar_actualizacion,
             instalar_actualizacion,
             abrir_url,
             info_equipo,
@@ -1553,5 +1908,25 @@ mod pruebas_archivos_privados {
         limpiar_antiguos(base.path(), 7);
         assert!(!viejo.exists());
         assert!(nuevo.exists());
+    }
+
+    #[test]
+    fn limpiar_ver_filtra_caracteres_peligrosos() {
+        assert_eq!(limpiar_ver("1.7.0"), "1.7.0");
+        assert_eq!(limpiar_ver("../1.7.0/../../evil"), "1.7.0.evil");
+        assert!(!limpiar_ver("../1.7.0/../../evil").contains(".."));
+        assert!(!limpiar_ver("1.7.0; rm -rf /").contains('/'));
+        assert!(!limpiar_ver("1.7.0; rm -rf /").contains(';'));
+    }
+
+    #[test]
+    fn detectar_bundle_app_identifica_solo_bundles_macos() {
+        let app_exe = Path::new("/Applications/Scan 3D.app/Contents/MacOS/scan3d-rust");
+        assert_eq!(
+            detectar_bundle_app(app_exe),
+            Some(PathBuf::from("/Applications/Scan 3D.app"))
+        );
+        let dev_exe = Path::new("/tmp/target/debug/scan3d-rust");
+        assert_eq!(detectar_bundle_app(dev_exe), None);
     }
 }

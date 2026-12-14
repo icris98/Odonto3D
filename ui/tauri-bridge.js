@@ -28,6 +28,7 @@
     cargaFallo: () => invoke('carga_fallo'),
     sucio: (v) => { invoke('sucio', { v: !!v }).catch(() => {}); },
     buscarActualizacion: () => invoke('buscar_actualizacion'),
+    prepararActualizacion: () => invoke('preparar_actualizacion'),
     instalarActualizacion: () => invoke('instalar_actualizacion'),
     abrirUrl: (url) => invoke('abrir_url', { url }),
     infoEquipo: () => invoke('info_equipo'),
@@ -49,6 +50,8 @@
     onAbrirVdc: (fn) => { event.listen('abrir-vdc', (e) => fn(e.payload)); },
     onAbrirDicom: (fn) => { event.listen('abrir-dicom', (e) => fn(e.payload)); },
     onProgreso: (fn) => { event.listen('carga-progreso', (e) => fn(e.payload)); },
+    onActProgreso: (fn) => { event.listen('actualizacion-progreso', (e) => fn(e.payload)); },
+    onActLista: (fn) => { event.listen('actualizacion-lista', (e) => fn(e.payload)); },
     onDrop: ({ enter, leave, drop }) => {
       event.listen('tauri://drag-enter', () => { if (enter) enter(); });
       event.listen('tauri://drag-leave', () => { if (leave) leave(); });
