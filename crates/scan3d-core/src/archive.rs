@@ -1,7 +1,8 @@
 use crate::dicom::{load_dicom_dir_with_progress, LoadedStudy};
+use crate::volfmt::{detect_vol_format, find_vol_file_in_dir, load_vol_file};
 use std::fs::{self, File};
 use std::io::{self, Read};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use zip::ZipArchive;
 
 const MAX_ARCHIVOS: usize = 10_000;
@@ -48,6 +49,40 @@ fn omitir_entrada(nombre: &str) -> bool {
         ".security", ".manifest", ".cat", ".mui", ".src", ".zip", ".rar", ".o3d", ".oim", ".vdc",
     ];
     SKIP_EXTS.iter().any(|ext| lower.ends_with(ext))
+}
+
+fn es_vol_nombrado(nombre: &str) -> bool {
+    let lower = nombre.to_ascii_lowercase();
+    [".nii", ".nii.gz", ".nrrd", ".nhdr", ".mhd", ".mha", ".raw", ".zraw"]
+        .iter()
+        .any(|ext| lower.ends_with(ext))
+}
+
+fn ruta_extraccion(dest: &Path, idx: usize, nombre: &str) -> PathBuf {
+    if es_vol_nombrado(nombre) {
+        let norm = nombre.replace('\\', "/");
+        let raw_base = norm.rsplit('/').next().unwrap_or("volumen");
+        let mut clean: String = raw_base
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .collect();
+        while clean.starts_with('.') {
+            clean.remove(0);
+        }
+        if !clean.is_empty() {
+            let p = dest.join(&clean);
+            if !p.exists() {
+                return p;
+            }
+        }
+    }
+    dest.join(nombre_seguro(idx, nombre))
 }
 
 fn nombre_seguro(idx: usize, nombre: &str) -> String {
@@ -161,7 +196,7 @@ where
                 "El archivo ZIP supera el límite permitido (3 GB) al descomprimirse.".to_string(),
             );
         }
-        let out_path = dest.join(nombre_seguro(archivos, entry.name()));
+        let out_path = ruta_extraccion(dest, archivos, entry.name());
         let mut out_file = File::create(&out_path)
             .map_err(|_| "No se pudo escribir un archivo temporal al abrir el ZIP.".to_string())?;
         let copied = io::copy(&mut entry, &mut out_file)
@@ -230,7 +265,7 @@ pub fn extract_rar(rar_path: &Path, dest: &Path) -> Result<usize, String> {
                 "El archivo RAR supera el límite permitido (3 GB) al descomprimirse.".to_string(),
             );
         }
-        let out_path = dest.join(nombre_seguro(archivos, &name));
+        let out_path = ruta_extraccion(dest, archivos, &name);
         archive = header.extract_to(&out_path).map_err(|e| {
             let msg = e.to_string().to_ascii_lowercase();
             if msg.contains("password") || msg.contains("encrypt") {
@@ -253,7 +288,25 @@ where
 {
     let kind = detect_input_kind(path)?;
     match kind {
-        InputKind::Dir | InputKind::File => load_dicom_dir_with_progress(path, on_progress),
+        InputKind::File => {
+            if let Some(fmt) = detect_vol_format(path) {
+                load_vol_file(path, fmt, on_progress)
+            } else {
+                load_dicom_dir_with_progress(path, on_progress)
+            }
+        }
+        InputKind::Dir => {
+            match load_dicom_dir_with_progress(path, &on_progress) {
+                Ok(s) => Ok(s),
+                Err(dcm_err) => {
+                    if let Some((vp, fmt)) = find_vol_file_in_dir(path) {
+                        load_vol_file(&vp, fmt, on_progress)
+                    } else {
+                        Err(dcm_err)
+                    }
+                }
+            }
+        }
         InputKind::Zip | InputKind::Rar => {
             let tmp = tempfile::Builder::new()
                 .prefix("scan3d-ext-")
@@ -269,14 +322,26 @@ where
             };
             if n == 0 {
                 return Err(format!(
-                    "No encontré archivos DICOM dentro de este archivo {label}."
+                    "No encontré archivos de tomografía (DICOM, NIfTI, NRRD o MetaImage) dentro de este archivo {label}."
                 ));
             }
-            let mut study = load_dicom_dir_with_progress(tmp.path(), |p, msg| {
+            let mut study = match load_dicom_dir_with_progress(tmp.path(), |p, msg| {
                 // Escala 4..84 de load_dicom_dir a 24..84
                 let scaled = 24u8 + (((p.saturating_sub(4) as u16) * 60) / 80) as u8;
                 on_progress(scaled.min(84), msg);
-            })?;
+            }) {
+                Ok(s) => s,
+                Err(dcm_err) => {
+                    if let Some((vp, fmt)) = find_vol_file_in_dir(tmp.path()) {
+                        load_vol_file(&vp, fmt, |p, msg| {
+                            let scaled = 24u8 + (((p.saturating_sub(4) as u16) * 60) / 80) as u8;
+                            on_progress(scaled.min(84), msg);
+                        })?
+                    } else {
+                        return Err(dcm_err);
+                    }
+                }
+            };
             let sin_nombre_pac = study
                 .meta
                 .paciente

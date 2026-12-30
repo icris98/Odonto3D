@@ -32,6 +32,44 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13.5px/
 #infoBar{display:flex;align-items:center;height:26px;flex:none;padding:0 14px;color:var(--mut);font-size:12px;border-bottom:1px solid var(--line);background:var(--bg);white-space:nowrap;overflow:hidden}
 #infoBar b{color:var(--tx);font-weight:600}
 #infoBar i{width:1px;height:12px;background:var(--line);margin:0 12px;flex:none}
+.cal-chip,.cal-11{height:20px;padding:0 8px;margin-left:8px;border-radius:999px;font-size:11px;font-weight:600;line-height:18px;display:inline-flex;align-items:center;gap:4px;flex:none;cursor:pointer;border:1px solid var(--line);background:var(--card2);color:var(--tx)}
+.cal-chip.ok{background:rgba(52,211,153,.13);border-color:rgba(52,211,153,.38);color:var(--ok)}
+.cal-chip.warn{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.42);color:var(--warn)}
+.cal-chip.err{background:rgba(248,113,113,.15);border-color:rgba(248,113,113,.45);color:#f87171}
+.cal-chip:hover,.cal-11:hover{filter:brightness(1.1);border-color:var(--ac)}
+.cal-11{color:var(--mut)}
+.cal-11.on{background:var(--ac);color:var(--ac-tx);border-color:var(--ac)}
+#calDlg .mbox{width:min(540px,calc(100vw - 24px));max-width:calc(100vw - 24px)}
+@media (max-width:520px){
+  #calDlg .mbox{padding:14px}
+  .cal-row{flex-wrap:wrap;gap:2px 8px}
+  .cal-row b{text-align:left}
+  .ay-tabs{flex-wrap:wrap}
+  .ay-tabs button{flex:1 1 auto;font-size:12px;padding:6px 8px}
+}
+.cal-meta{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.cal-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:3px 0;border-bottom:1px solid var(--line)}
+.cal-row:last-child{border-bottom:0}
+.cal-row span{color:var(--mut)}.cal-row b{color:var(--tx);font-weight:600;text-align:right}
+.cal-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
+.cal-badge.ok{background:rgba(52,211,153,.15);color:var(--ok)}.cal-badge.warn{background:rgba(245,158,11,.16);color:var(--warn)}.cal-badge.err{background:rgba(248,113,113,.16);color:#f87171}
+.cal-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.cal-chips button{padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600}
+.cal-chips button.on{background:var(--ac);color:var(--ac-tx);border-color:var(--ac)}
+.cal-prev{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.28);font-size:12.5px;color:var(--tx)}
+.cal-card-wrap{margin:12px 0;padding:16px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden}
+.cal-card{height:106px;border-radius:10px;background:linear-gradient(135deg,rgba(56,189,248,.22),rgba(56,189,248,.07));border:2px solid var(--ac);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--tx);font-weight:600;font-size:12px;user-select:none;box-shadow:0 4px 16px rgba(0,0,0,.22);position:relative;flex:none}
+.cal-card.ruler{height:38px;border-radius:5px;background:repeating-linear-gradient(90deg,rgba(56,189,248,.55) 0 1px,transparent 1px 10%),rgba(56,189,248,.12)}
+.cal-card small{color:var(--mut);font-weight:500;font-size:11px;margin-top:2px}
+.cal-sl-row{display:flex;align-items:center;gap:8px;margin-top:6px}
+.cal-sl-row input[type=range]{flex:1;width:auto}
+.cal-sl-row button{padding:4px 10px;font-weight:700;min-width:34px}
+.cal-note{font-size:11.5px;color:var(--mut);line-height:1.45;margin-top:6px}
+.cal-chk{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:12.5px;color:var(--tx);cursor:pointer}
+.cal-chk input{width:auto;margin:0;accent-color:var(--ac)}
+details.cal-adv{margin-top:10px;background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:7px 10px}
+details.cal-adv summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--mut)}
+details.cal-adv[open] summary{color:var(--tx);margin-bottom:8px}
 #upd:not(:empty)::before{content:"";display:inline-block;width:1px;height:12px;background:var(--line);margin:0 12px;vertical-align:middle}
 .pop{position:fixed;z-index:60;width:260px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
 .pop[hidden],#tip[hidden]{display:none}
@@ -68,8 +106,8 @@ label{color:var(--mut);display:flex;align-items:center;gap:6px;flex:none} input[
 .p3-z .pct{font-variant-numeric:tabular-nums;min-width:38px;font-weight:600;color:#e8eaed}
 .ruler .pane canvas{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 2v7M12 15v7M2 12h7M15 12h7' stroke='%23000' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M12 2v7M12 15v7M2 12h7M15 12h7' stroke='%23fff' stroke-width='1.5' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%2338bdf8' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 12 12,crosshair}
 .pane .t,.pane .i{z-index:2}
-#clin,#ayuda,#drvDlg,#updDlg,#diagDlg{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:85;display:flex;align-items:center;justify-content:center}
-#clin.off,#ayuda.off,#drvDlg.off,#updDlg.off,#diagDlg.off{display:none}
+#clin,#ayuda,#drvDlg,#updDlg,#diagDlg,#calDlg{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:85;display:flex;align-items:center;justify-content:center}
+#clin.off,#ayuda.off,#drvDlg.off,#updDlg.off,#diagDlg.off,#calDlg.off{display:none}
 .atajos{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin:10px 0}.atajos div{display:flex;gap:10px;align-items:baseline}.atajos b{min-width:62px;color:var(--ac);font-weight:600;white-space:nowrap}.atajos span{color:var(--tx)}.mbox{width:480px;max-width:94vw;max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
 .mbox h3{margin:0 0 6px}.mbox label{display:block;margin-top:10px}.mbox p{color:var(--mut);margin:0 0 4px}
 .imgs{display:flex;gap:14px;margin-top:12px}.imgs>div{flex:1;background:#14161a;border:1px solid var(--line);border-radius:8px;padding:8px}
@@ -359,7 +397,7 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
   </div>
  </div>
 </div>
-<div id="drop">Suelte la carpeta DICOM, archivo .zip, .rar o caso .o3d para abrirlo</div>
+<div id="drop">Suelte carpeta DICOM, .zip, .rar, .dcm, .nii, .nrrd, .mhd o caso .o3d para abrirlo</div>
 <div id="start">
  <div id="st">
   <div class="st-col">
@@ -369,7 +407,7 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
    </div>
    <p>Visor 3D de tomografías dentales: panorámica, cortes, medidas, implantes e informes.</p>
    <button class="big pri" id="sDicom">Abrir carpeta DICOM…<small>Carpeta descomprimida del centro radiológico (o arrástrala aquí)</small></button>
-   <button class="big" id="sDicomZip">Abrir archivo .ZIP, .RAR o .DCM…<small>Escáner comprimido o DICOM multiframe en un solo archivo</small></button>
+   <button class="big" id="sDicomZip">Abrir archivo .ZIP, .RAR, .DCM, .NII, .NRRD o .MHD…<small>Tomografía comprimida, DICOM multiframe, NIfTI, NRRD o MetaImage</small></button>
    <button class="big" id="sVdc">Abrir caso guardado (.o3d)…<small>Continúa un estudio con tus medidas, implantes y apuntes</small></button>
    <div id="recw" style="display:none"><h3>Recientes</h3><div id="rec"></div></div>
    <button class="big" id="sBack" style="display:none;margin-top:auto">Volver al caso abierto</button>
@@ -412,7 +450,7 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
   <div class="g nb"><div class="bs"><button id="bPanel" class="tb tg" aria-label="Mostrar u ocultar el panel lateral (Tomas, Medidas, Implantes)" data-tip="Mostrar u ocultar el panel lateral (Tomas, Medidas, Implantes)"><svg class="ic" aria-hidden="true"><use href="#i-layout-sidebar-right"/></svg><span>Panel</span></button><button id="bTema" class="tb" aria-label="Cambiar entre modo claro y oscuro" data-tip="Cambiar entre modo claro y oscuro"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg><span id="bTemaLbl">Claro</span></button><button id="bAyuda" class="tb" aria-label="Guía rápida de uso y atajos  ⌘/" data-tip="Guía rápida de uso y atajos  ⌘/"><svg class="ic" aria-hidden="true"><use href="#i-keyboard"/></svg><span>Ayuda</span></button><button id="bClin" class="tb" aria-label="Configurar nombre, logo y firma de tu clínica" data-tip="Configurar nombre, logo y firma de tu clínica"><svg class="ic" aria-hidden="true"><use href="#i-building-hospital"/></svg><span>Clínica</span></button></div><cite>Ajustes</cite></div>
  </div>
  <div id="guiaBar"><span><b>Consejo rápido:</b> Rueda del ratón = cambiar corte · Clic derecho + arrastrar = mover imagen · ⌘ + rueda = zoom · Botones <b>⇄ ⤢ 📷</b> = mover, ampliar o capturar vista.</span><button id="guiaOff" type="button" title="Ocultar este consejo">Entendido ×</button></div>
- <div id="infoBar"><b id="infoN"></b><i></i><span id="infoM"></span><i id="infoI"></i><span id="info"></span><span id="info3" style="margin-left:auto"></span><span id="upd"></span></div>
+ <div id="infoBar"><b id="infoN"></b><i></i><span id="infoM"></span><button type="button" id="calChip" class="cal-chip" style="display:none" title="Ver detalles de calibración del escáner, recalibrar o ajustar 1:1 en pantalla"></button><button type="button" id="bEsc11" class="cal-11" style="display:none" title="Mostrar los cortes a tamaño físico real 1:1 en este monitor">1:1 Pantalla</button><i id="infoI"></i><span id="info"></span><span id="info3" style="margin-left:auto"></span><span id="upd"></span></div>
  <div id="popSave" class="pop pop-menu" hidden>
   <button id="mSaveNow"><b>Guardar caso ahora</b><small>Guarda medidas, implantes y apuntes (.o3d) · ⌘S</small></button>
   <button id="mSaveAs"><b>Guardar como…</b><small>Guardar en otra carpeta o con otro nombre</small></button>
@@ -550,9 +588,81 @@ textarea,input[type=text]{width:100%;background:#0f1115;border:1px solid var(--l
  <p style="color:var(--mut);line-height:1.5">Crea un archivo liviano (<code>.json</code>) solo con la marca del tomógrafo y la estructura técnica de los cortes. <b>No incluye nombre del paciente, cédula, clínica ni imágenes.</b></p>
  <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
   <button id="dDiagCarp" class="pri" style="padding:10px 12px;text-align:left"><b>Diagnosticar una carpeta DICOM…</b><small style="display:block;opacity:.85;font-weight:400">Si el escáner ya está descomprimido en una carpeta</small></button>
-  <button id="dDiagArch" style="padding:10px 12px;text-align:left"><b>Diagnosticar un archivo (.ZIP, .RAR, .DCM…)</b><small style="display:block;color:var(--mut);font-weight:400">Si el escáner viene en un solo archivo o comprimido</small></button>
+  <button id="dDiagArch" class="pri" style="padding:10px 12px;text-align:left;background:var(--card2);color:var(--tx);border-color:var(--line)"><b>Diagnosticar un archivo (.ZIP, .RAR, .DCM…)</b><small style="display:block;color:var(--mut);font-weight:400">Si el escáner viene en un solo archivo o comprimido</small></button>
  </div>
  <div class="row" style="margin-top:14px;justify-content:flex-end"><button id="dDiagNo">Cancelar</button></div>
+</div></div>
+<div id="calDlg" class="off"><div class="mbox">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+  <h3 style="margin:0">Calibración y escala real</h3>
+  <span id="calBadge" class="cal-badge ok">Exacto</span>
+ </div>
+ <div class="ay-tabs">
+  <button type="button" id="calTabEscBtn" class="on">Escáner / Formato</button>
+  <button type="button" id="calTabPanBtn">Pantalla 1:1 (Este equipo)</button>
+ </div>
+ <div id="calTabEsc">
+  <div id="calMetaBox" class="cal-meta"></div>
+  <div id="calPerfilInfo" class="cal-prev" style="display:none;margin-top:0;margin-bottom:10px"></div>
+  <div id="calDraftBox" class="cal-meta" style="display:none;border-color:rgba(56,189,248,.45)">
+   <div style="font-weight:600;font-size:12.5px;margin-bottom:4px">Referencia marcada en <span id="calDraftVista"></span></div>
+   <div class="cal-chips" id="calChips">
+    <button type="button" data-mm="10">10 mm</button>
+    <button type="button" data-mm="11.5">11.5 mm</button>
+    <button type="button" data-mm="15">15 mm</button>
+    <button type="button" data-mm="21">21 mm</button>
+    <button type="button" data-mm="25">25 mm</button>
+   </div>
+   <label style="display:flex;align-items:center;gap:8px;margin-top:6px">
+    <span style="flex:none;font-size:12px">Longitud real conocida (mm)</span>
+    <input type="number" id="calRealMm" step="0.1" min="0.5" max="300" style="width:110px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px">
+   </label>
+   <div id="calPrev" class="cal-prev"></div>
+   <label class="cal-chk" id="calSaveProfWrap" style="display:none">
+    <input type="checkbox" id="calSaveProf">
+    <span id="calSaveProfLbl">Guardar este ajuste para futuros escáneres de este equipo</span>
+   </label>
+   <div class="row" style="margin-top:10px">
+    <button type="button" id="calCancelDraft">Cancelar referencia</button>
+    <button type="button" id="calApplyDraft" class="pri">Aplicar calibración</button>
+   </div>
+  </div>
+  <div class="row" style="margin-top:8px">
+   <button type="button" id="calPick2" class="pri">Marcar 2 puntos en un corte…</button>
+   <button type="button" id="calResetOrig" style="display:none">Restablecer escala original</button>
+  </div>
+  <details class="cal-adv">
+   <summary>Ajuste manual directo de vóxel (mm/vx)</summary>
+   <div style="display:flex;gap:8px;align-items:center">
+    <input type="number" id="calSpManual" step="0.001" min="0.01" max="5" style="width:120px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px">
+    <span style="font-size:12px;color:var(--mut)">mm / vóxel</span>
+    <button type="button" id="calApplyManual" style="margin-left:auto">Aplicar vóxel</button>
+   </div>
+  </details>
+  <p class="cal-note">Las medidas en CBCT usan la geometría exacta del archivo (DICOM / NIfTI / NRRD / MetaImage) con compensación de magnificación, reorientación LPS y corrección de inclinación de pórtico cuando aplica.</p>
+ </div>
+ <div id="calTabPan" style="display:none">
+  <p style="font-size:12.5px;line-height:1.45;margin-bottom:8px">Coloca una <b>tarjeta bancaria o cédula (85,6 mm)</b> o una <b>regla (50 mm)</b> sobre tu pantalla y ajusta el deslizador hasta que el rectángulo coincida exactamente con el tamaño físico real.</p>
+  <div class="cal-chips" id="calRefObj">
+   <button type="button" class="on" data-ref="85.6">Tarjeta / cédula (85,6 mm)</button>
+   <button type="button" data-ref="50">Regla física (50 mm)</button>
+  </div>
+  <div class="cal-card-wrap">
+   <div id="calCardVis" class="cal-card"><span id="calCardTxt">85,6 mm</span><small>Apoya tu tarjeta real aquí</small></div>
+  </div>
+  <div class="cal-sl-row">
+   <button type="button" id="calPxMenos">−</button>
+   <input type="range" id="calPxRng" min="2.0" max="9.0" step="0.02" value="4.20">
+   <button type="button" id="calPxMas">+</button>
+  </div>
+  <div id="calPanInfo" class="cal-note" style="text-align:center"></div>
+  <div class="row" style="margin-top:12px">
+   <button type="button" id="calPanReset">Borrar calibración de esta pantalla</button>
+   <button type="button" id="calPanSave" class="pri">Guardar para esta pantalla y activar 1:1</button>
+  </div>
+  <p class="cal-note">Se guarda por monitor y resolución (<span id="calPanSig"></span>). Si abres el programa en otro computador o monitor externo, cada pantalla conserva su propia calibración 1:1 sin afectar las medidas en milímetros.</p>
+ </div>
+ <div class="row" style="margin-top:14px;justify-content:flex-end"><button type="button" id="calCerrar" style="flex:0 0 auto;padding:6px 16px">Cerrar</button></div>
 </div></div>
 <div class="v3" id="v3"><div class="bar"><b>Vista 3D</b>
   <button data-p="0,0">Frente</button><button data-p="1.571,0">Lateral der.</button><button data-p="-1.571,0">Lateral izq.</button><button data-p="3.1416,0">Atrás</button><button data-p="0,1.5708">Arriba</button>
@@ -669,14 +779,20 @@ function draw(cv,w,h,get,after,key,v){
 }
 function line(c,x1,y1,x2,y2,col,lw=1){c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();}
 // ---- regla, ángulo, área y flechas (etiquetas y líneas movibles sin cambiar longitud) ----
-const COL={len:'#ffe14a',ang:'#7dd3fc',arr:'#ff7ab8',pol:'#a3e635'};
-const polAr=P=>{let a=0,l=0;for(let j=0;j<P.length;j++){const A=P[j],B=P[(j+1)%P.length];a+=A[0]*B[1]-B[0]*A[1];l+=Math.hypot(B[0]-A[0],B[1]-A[1]);}return[Math.abs(a)/2*sp*sp,l*sp];};
+const COL={len:'#ffe14a',ang:'#7dd3fc',arr:'#ff7ab8',pol:'#a3e635',cal:'#38bdf8'};
+function spOf(v){
+  const sx=sp||0.2;
+  const sy=(v==='A'||!M||!Number.isFinite(M.st)||M.st<=0)?sx:M.st;
+  return [sx,sy];
+}
+function distMmV(a,b,v){const[sx,sy]=spOf(v);return Math.hypot((b[0]-a[0])*sx,(b[1]-a[1])*sy);}
+const polAr=(P,v)=>{const[sx,sy]=spOf(v);let a=0,l=0;for(let j=0;j<P.length;j++){const A=P[j],B=P[(j+1)%P.length];a+=A[0]*B[1]-B[0]*A[1];l+=Math.hypot((B[0]-A[0])*sx,(B[1]-A[1])*sy);}return[Math.abs(a)/2*sx*sy,l];};
 function mCol(m){return m.t==='ang'?COL.ang:m.t==='arr'?COL.arr:m.t==='pol'?COL.pol:COL.len;}
 function mLabelData(c,m,fs){
   let tx='',ax=0,ay=0;
   if(m.t==='pol'){
     if(!m.p||m.p.length<3)return null;
-    const[a]=polAr(m.p);tx=a.toFixed(1)+' '+UNI()+'²';
+    const[a]=polAr(m.p,m.v);tx=a.toFixed(1)+' '+UNI()+'²';
     ax=m.p.reduce((t,q)=>t+q[0],0)/m.p.length;ay=m.p.reduce((t,q)=>t+q[1],0)/m.p.length;
   }else if(m.t==='ang'){
     const[a,b,d]=m.p;
@@ -689,7 +805,7 @@ function mLabelData(c,m,fs){
     tx=(n?n+'. ':'')+(m.txt||'');if(!tx)return null;
     ax=m.a[0];ay=m.a[1]-fs*0.3;
   }else{
-    tx=(Math.hypot(m.b[0]-m.a[0],m.b[1]-m.a[1])*sp).toFixed(1)+' '+UNI();
+    tx=distMmV(m.a,m.b,m.v).toFixed(1)+' '+UNI();
     ax=(m.a[0]+m.b[0])/2;ay=(m.a[1]+m.b[1])/2;
   }
   const lo=Array.isArray(m.lo)?m.lo:[0,0],lx=ax+lo[0],ly=ay+lo[1];
@@ -760,14 +876,46 @@ function hitMeas(v,p,q){
   return null;
 }
 const dibujaM=(c,m,fs)=>(m.t==='ang'?angDraw:m.t==='arr'?arrDraw:m.t==='pol'?polDraw:seg)(c,m,fs);
+function drawScaleBar(c,v,w,h,fs){
+  if(!sp||w<32||h<32||(M&&M.sinEscala))return;
+  const targetMm=w*sp*0.22;
+  const pasos=[1,2,5,10,20,50,100];
+  let barMm=pasos[0];
+  for(const p of pasos)if(p<=targetMm*1.15)barMm=p;
+  const barVx=barMm/sp;
+  if(barVx<12||barVx>w*0.55)return;
+  const sfs=Math.max(8,Math.round(fs*0.76));
+  const padR=Math.max(10,Math.round(w*0.095)),padB=Math.max(8,Math.round(h*0.04));
+  const x2=w-padR,x1=x2-barVx,y=h-padB,tick=Math.max(3,Math.round(sfs*0.42));
+  c.save();
+  c.font='600 '+sfs+'px -apple-system,sans-serif';
+  const txt=barMm+' mm',tw=c.measureText(txt).width;
+  const bx=Math.min(x1,(x1+x2)/2-tw/2)-5,bw=Math.max(barVx,tw)+10,bh=sfs+tick+9,by=y-bh+3;
+  c.fillStyle='rgba(0,0,0,.58)';c.fillRect(bx,by,bw,bh);
+  c.strokeStyle='rgba(236,236,236,.92)';c.lineWidth=Math.max(1,sfs/7);
+  c.beginPath();c.moveTo(x1,y-tick);c.lineTo(x1,y);c.lineTo(x2,y);c.lineTo(x2,y-tick);c.stroke();
+  c.fillStyle='rgba(236,236,236,.95)';c.textAlign='center';c.fillText(txt,(x1+x2)/2,y-tick-2);
+  c.restore();
+}
+function calDraw(c,a,b,v,fs){
+  c.save();c.strokeStyle=c.fillStyle=COL.cal;c.lineWidth=Math.max(1.2,fs/8);
+  c.setLineDash([4,3]);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();c.setLineDash([]);
+  for(const p of [a,b]){c.beginPath();c.arc(p[0],p[1],fs/4.5,0,7);c.fill();}
+  const tx=distMmV(a,b,v).toFixed(1)+' '+UNI()+' (calibrar)';
+  lbl(c,tx,(a[0]+b[0])/2,(a[1]+b[1])/2,fs,COL.cal,true,null);
+  c.restore();
+}
 function meas(c,v,k,w,h){
   const fs=Math.max(10,Math.round(Math.max(w,h)/36));
   nervio(c,v,w,h);implantes(c,v,w,h);evaDib(c,v,fs);
   for(const m of MEAS)if(m.v===v&&(v==='P'||m.k===k))dibujaM(c,m,fs);
   if(rul&&rul.v===v){const P=rul.pts,q=rul.cur;
-    if(rul.t==='ang'){if(P.length===1){c.save();c.strokeStyle=COL.ang;c.lineWidth=Math.max(1,fs/9);c.beginPath();c.moveTo(P[0][0],P[0][1]);c.lineTo(q[0],q[1]);c.stroke();c.restore();}else angDraw(c,{p:[P[0],P[1],q]},fs);}
-    else if(rul.t==='pol')polDraw(c,{p:[...P,q]},fs,true);
-    else if(rul.t==='arr')arrDraw(c,{a:P[0],b:q},fs);else seg(c,{a:P[0],b:q},fs);}
+    if(rul.t==='ang'){if(P.length===1){c.save();c.strokeStyle=COL.ang;c.lineWidth=Math.max(1,fs/9);c.beginPath();c.moveTo(P[0][0],P[0][1]);c.lineTo(q[0],q[1]);c.stroke();c.restore();}else angDraw(c,{v,p:[P[0],P[1],q]},fs);}
+    else if(rul.t==='pol')polDraw(c,{v,p:[...P,q]},fs,true);
+    else if(rul.t==='arr')arrDraw(c,{v,a:P[0],b:q},fs);
+    else if(rul.t==='cal')calDraw(c,P[0],q,v,fs);
+    else seg(c,{v,a:P[0],b:q},fs);}
+  drawScaleBar(c,v,w,h,fs);
 }
 const keyOf=v=>v==='A'?Z:v==='C'?Y:v==='S'?X:v==='X'?ai:0;
 
@@ -873,7 +1021,29 @@ function renderSoon(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render();}
 function infoCaso(hint){
   const im=IMP[0],mx=im?(im.up>0?'Maxilar · ':'Mandíbula · '):'',r=String(+sp.toFixed(2)).replace('.',',');
   const sel=IMP.find(k=>k.id===selImp),pz=sel&&!hint?(selPart==='c'||!tI(sel)?'Corona ':'Implante ')+sel.fdi+(selPart==='c'||!tI(sel)?' seleccionada':' seleccionado')+' · arrastre el cuerpo para mover o cuello/ápice para inclinar':'';
-  $('infoN').textContent=CASE.nombre||M.nombre;$('infoM').textContent=mx+r+' '+UNI()+' · '+nx+'×'+ny+'×'+nz;
+  $('infoN').textContent=CASE.nombre||M.nombre;$('infoM').textContent=mx+nx+'×'+ny+'×'+nz;
+  const chip=$('calChip'),b11=$('bEsc11');
+  if(chip){
+    chip.style.display='';
+    const cal=(M&&M.calibracion)||{};
+    const eq=[cal.fabricante,cal.modelo].filter(Boolean).join(' ').trim();
+    const tagEq=eq?eq.slice(0,22):((cal.formato||'DICOM').replace(/^DICOM\s*/,'DICOM '));
+    chip.classList.remove('ok','warn','err');
+    if(M&&M.sinEscala){
+      chip.classList.add('err');chip.textContent='✕ Sin escala · Calibrar';
+    }else if(escAprox(cal)){
+      chip.classList.add('warn');chip.textContent='⚠ '+r+' mm · '+tagEq+' (aprox.)';
+    }else{
+      chip.classList.add('ok');chip.textContent='✓ '+r+' mm · '+tagEq;
+    }
+    const corr=Array.isArray(cal.correcciones)&&cal.correcciones.length?' · '+cal.correcciones.join(', '):'';
+    chip.title='Calibración: '+(cal.fuenteXY||'cabecera')+(cal.fuenteZ?' / Z: '+cal.fuenteZ:'')+corr+' (clic para abrir calibración)';
+  }
+  if(b11){
+    b11.style.display='';
+    b11.classList.toggle('on',!!esc11On);
+    b11.textContent=esc11On?'1:1 Activo':'1:1 Pantalla';
+  }
   const t=hint||pz;$('info').textContent=t;$('infoI').style.display=t?'':'none';
 }
 function syncPaneSliders(){
@@ -894,13 +1064,26 @@ function render(){if(!vol)return;mkLut();
   if(!Number.isFinite(X))X=nx>>1;if(!Number.isFinite(Y))Y=ny>>1;if(!Number.isFinite(Z))Z=nz>>1;if(!Number.isFinite(ai))ai=0;
   syncPaneSliders();
   for(const k in R){if(!DIST.vis[VK[k]])continue;try{R[k]();}catch(e){console.error('vista '+k,e);if(Date.now()-falloT>6000){falloT=Date.now();toast('Una vista falló al dibujarse ('+NOM[k]+'). Las demás siguen. Si se repite, avísame.',5000);}}}
-  infoCaso((tool?({pan:'Mano: arrastra para encuadrar la imagen (Esc cancela)',len:'Regla: clic en el punto inicial y en el final',ang:'Ángulo: clic en un extremo, en el vértice y en el otro extremo',arr:'Hallazgo: clic en el inicio y en la punta de la flecha, luego escribe qué es (o elige de la lista)',imp:'Implante: clic donde va · arrastra el cuerpo para mover o los puntos azul/blanco para inclinar',cor:'Corona: clic donde va · arrastra para mover o los puntos para inclinar',pol:'Área: clic en cada vértice; cierra haciendo clic en el primer punto (o Enter)',ner:'Nervio: haz clic sobre el conducto en el corte transversal o en la panorámica, de atrás hacia adelante; cada clic agrega un punto',eva:'Evaluar: clic en el centro de la cresta para medir alto y ancho óseo'}[tool]+' (Esc cancela)'):tracing?'Haz clic sobre la arcada en el corte axial (mínimo 2 puntos)':''));}
+  infoCaso((tool?({pan:'Mano: arrastra para encuadrar la imagen (Esc cancela)',len:'Regla: clic en el punto inicial y en el final',cal:'Calibrar escala: haz clic en los 2 extremos del objeto de referencia conocido',ang:'Ángulo: clic en un extremo, en el vértice y en el otro extremo',arr:'Hallazgo: clic en el inicio y en la punta de la flecha, luego escribe qué es (o elige de la lista)',imp:'Implante: clic donde va · arrastra el cuerpo para mover o los puntos azul/blanco para inclinar',cor:'Corona: clic donde va · arrastra para mover o los puntos para inclinar',pol:'Área: clic en cada vértice; cierra haciendo clic en el primer punto (o Enter)',ner:'Nervio: haz clic sobre el conducto en el corte transversal o en la panorámica, de atrás hacia adelante; cada clic agrega un punto',eva:'Evaluar: clic en el centro de la cresta para medir alto y ancho óseo'}[tool]+' (Esc cancela)'):tracing?'Haz clic sobre la arcada en el corte axial (mínimo 2 puntos)':''));}
 
 // ---- interacción ----
 function cierraPol(){if(!rul||rul.t!=='pol'||rul.pts.length<3)return;const v=rul.v;MEAS.push({id:uid(),v,k:keyOf(v),t:'pol',p:rul.pts});rul=null;touch();panel();R[v]();}
 function pos(cv,e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*cv.width,(e.clientY-r.top)/r.height*cv.height];}
 function goAi(i){ai=clamp(i,0,curve.len-1);X=Math.round(curve.x[ai]);Y=Math.round(curve.y[ai]);}
-const NP={len:2,ang:3,arr:2};
+const NP={len:2,ang:3,arr:2,cal:2};
+let panoWarnShown=false,calDraft=null,esc11On=false;
+function avisarCurvaPano(v,a,b){
+  if(v!=='P'||panoWarnShown||!sp)return;
+  const dx=Math.abs(b[0]-a[0])*sp,dy=Math.abs(b[1]-a[1])*sp;
+  if(dx>dy*1.5&&dx>=4){panoWarnShown=true;toast('En la panorámica curva las medidas horizontales siguen el arco; para ancho exacto verifica en Axial o Transversal.',5200);}
+}
+function finishCal2Pts(v,a,b){
+  const lenMm=distMmV(a,b,v);
+  const lenVx=sp?lenMm/sp:Math.hypot(b[0]-a[0],b[1]-a[1]);
+  calDraft={v,a:a.slice(),b:b.slice(),lenVx,lenMm};
+  rul=null;setTool(null);
+  abrirCalDlg('esc');
+}
 function pedirTexto(v,p,cb,initVal){
   document.querySelectorAll('#ptxt').forEach(e=>e.remove());const cv=$(CV[v]),r=cv.getBoundingClientRect();
   const i=h('input',{id:'ptxt',type:'text',placeholder:'Hallazgo o nota (Enter)',list:'hall',value:initVal||''});i.style.left=Math.min(innerWidth-220,r.left+p[0]/cv.width*r.width)+'px';i.style.top=Math.min(innerHeight-40,r.top+p[1]/cv.height*r.height+10)+'px';
@@ -919,15 +1102,19 @@ function toolClick(v,p,q){
   if(!rul||rul.v!==v||rul.t!==tool){rul={v,t:tool,pts:[[p,q]],cur:[p,q]};R[v]();return;}
   const l=rul.pts[rul.pts.length-1];if(Math.hypot(p-l[0],q-l[1])<3)return;
   rul.pts.push([p,q]);if(rul.pts.length<NP[tool]){R[v]();return;}
-  const P=rul.pts,m={id:uid(),v,k:keyOf(v)};
+  const P=rul.pts;
+  if(tool==='cal'){finishCal2Pts(v,P[0],P[1]);return;}
+  const m={id:uid(),v,k:keyOf(v)};
   if(tool==='ang'){m.t='ang';m.p=P;}else{m.a=P[0];m.b=P[1];if(tool==='arr'){m.t='arr';m.txt='';}}
   const esFlecha=tool==='arr';rul=null;MEAS.push(m);touch();panel();R[v]();
+  if(!m.t)avisarCurvaPano(v,m.a,m.b);
   if(esFlecha)pedirTexto(v,m.b,t=>{m.txt=t;touch();panel();R[v]();});
 }
 function aplicaZ(v){const z=ZM[v],cv=$(CV[v]);cv.style.transformOrigin='center';cv.style.transform=(z.s===1&&!z.x&&!z.y)?'':`translate(${z.x}px,${z.y}px) scale(${z.s})`;}
 function zoomEn(v,e,f){
-  const z=ZM[v],r=$(CV[v]).getBoundingClientRect(),cx=r.left+r.width/2-z.x,cy=r.top+r.height/2-z.y,s2=clamp(z.s*f,1,10);
-  z.x=e.clientX-cx-s2*((e.clientX-cx-z.x)/z.s);z.y=e.clientY-cy-s2*((e.clientY-cy-z.y)/z.s);z.s=s2;if(s2===1){z.x=0;z.y=0;}aplicaZ(v);
+  if(esc11On){esc11On=false;if($('bEsc11')){$('bEsc11').classList.remove('on');$('bEsc11').textContent='1:1 Pantalla';}}
+  const z=ZM[v],r=$(CV[v]).getBoundingClientRect(),cx=r.left+r.width/2-z.x,cy=r.top+r.height/2-z.y,s2=clamp(z.s*f,0.2,10);
+  z.x=e.clientX-cx-s2*((e.clientX-cx-z.x)/z.s);z.y=e.clientY-cy-s2*((e.clientY-cy-z.y)/z.s);z.s=s2;if(Math.abs(s2-1)<0.01){z.s=1;z.x=0;z.y=0;}aplicaZ(v);
 }
 function syncV3ZoomLbl(){
   const txt=Math.round((V3?V3.zoom:1)*100)+'%';
@@ -935,6 +1122,7 @@ function syncV3ZoomLbl(){
   if($('v3Zp'))$('v3Zp').textContent=txt;
 }
 function zoomReset(){
+  esc11On=false;if($('bEsc11')){$('bEsc11').classList.remove('on');$('bEsc11').textContent='1:1 Pantalla';}
   for(const k in ZM){ZM[k]={s:1,x:0,y:0};aplicaZ(k);}
   if(typeof V3==='object'&&(V3.zoom!==1||V3.panU||V3.panV)){
     V3.zoom=1;V3.panU=0;V3.panV=0;syncV3ZoomLbl();
@@ -988,9 +1176,11 @@ addEventListener('mouseup',()=>{
   if(dragImp){dragImp=null;touch();panelImp();}
   if(GZ.drag){GZ.drag=null;touch();panelImp();render();}
   if(dragM){const d=dragM;dragM=null;$(CV[d.v]).style.cursor='';if(d.moved){touch();panel();}renderSoon();}
-  if(rul&&rul.t==='len'&&rul.pts.length===1&&rul.cur&&Math.hypot(rul.cur[0]-rul.pts[0][0],rul.cur[1]-rul.pts[0][1])>=8){
-    const v=rul.v,m={id:uid(),v,k:keyOf(v),a:rul.pts[0],b:rul.cur.slice()};
-    rul=null;MEAS.push(m);touch();panel();R[v]();
+  if(rul&&(rul.t==='len'||rul.t==='cal')&&rul.pts.length===1&&rul.cur&&Math.hypot(rul.cur[0]-rul.pts[0][0],rul.cur[1]-rul.pts[0][1])>=8){
+    const v=rul.v,a=rul.pts[0],b=rul.cur.slice();
+    if(rul.t==='cal'){finishCal2Pts(v,a,b);return;}
+    const m={id:uid(),v,k:keyOf(v),a,b};
+    rul=null;MEAS.push(m);touch();panel();R[v]();avisarCurvaPano(v,a,b);
   }
 });
 function bind(v,onClick,onWheel){
@@ -1353,11 +1543,18 @@ function evaClick(v,p,q){
   for(let t=0;t<=mm(30);t+=st){const cz=z+up*t;
     if(S.length>1){let m=1e9;for(const s_ of S){const d=Math.hypot(x-s_.x,y-s_.y,cz-s_.z);if(d<m)m=d;}if(m*sp-NERV.d/2<=0){alto=ult;lim='nervio';mal=-1;break;}}
     if(esHueso(x,y,cz)){ult=t*sp;mal=0;}else if(++mal>=3){alto=ult;break;}alto=ult;}
-  ai=j;const r=evaRecomienda(alto,ancho);
-  EVA={x,y,z,j,up,n,alto,ancho,neg,pos,lim,...r};touch();openPanel('imp');panelImp();render();
+  // el nervio se comprueba con el radio de cada implante candidato, no solo con su eje
+  ai=j;const r=evaRecomienda(alto,ancho,(d,L)=>nerHolgura([x,y,z],up,d,L)>=SEG.m),ver=nerAt(j)!==null;
+  EVA={x,y,z,j,up,n,alto,ancho,neg,pos,lim,ver,nv:evaClave(),...r};touch();openPanel('imp');panelImp();render();
 }
-function evaRecomienda(alto,ancho){
-  const cabe=(d,L,ml,mv)=>d+2*ml<=ancho&&L+mv<=alto,mejor=(ml,mv)=>{for(const d of[...DIAM].reverse())for(const L of[...LONG].reverse())if(cabe(d,L,ml,mv))return{d,L};return null;};
+const evaClave=()=>NERV.v+'|'+NERV.d+'|'+SEG.m+'|'+sp;
+function nerHolgura(H,up,d,L){ // mm libres entre la pared de un implante vertical y la del conducto (Infinity sin nervio trazado)
+  const S=nerS();let m=Infinity;if(S.length<2)return m;
+  for(let k=0;k<=mm(L);k+=mm(0.25)){const rr=d/2*(1-0.18*k/mm(L));for(const q of S){const g=Math.hypot(H[0]-q.x,H[1]-q.y,H[2]+up*k-q.z)*sp-rr-NERV.d/2;if(g<m)m=g;}}
+  return m;
+}
+function evaRecomienda(alto,ancho,libre){
+  const cabe=(d,L,ml,mv)=>d+2*ml<=ancho&&L+mv<=alto&&libre(d,L),mejor=(ml,mv)=>{for(const d of[...DIAM].reverse())for(const L of[...LONG].reverse())if(cabe(d,L,ml,mv))return{d,L};return null;};
   let sug=mejor(EVA_LAT,SEG.m),col='#4aff9a',txt='Cabe';
   if(!sug){sug=mejor(EVA_LAT/2,SEG.m/2);col='#ffe14a';txt='Justo';}
   if(!sug){col='#ff5a4a';txt='No cabe';}
@@ -1367,6 +1564,7 @@ function evaRecomienda(alto,ancho){
   return{sug,col,txt,op,sel:sug};
 }
 function evaDib(c,v,fs){
+  if(EVA&&EVA.nv!==evaClave())EVA=null; // cambió el nervio o el margen: hay que volver a evaluar
   if(!EVA||v!=='X'||Math.abs(ai-EVA.j)>1)return;const E=EVA,P=(dx,dz)=>a2('X',[E.x+E.n[0]*mm(dx),E.y+E.n[1]*mm(dx),E.z+E.up*mm(dz)]);
   const A=P(0,0),B=P(0,E.alto),L1=P(-E.neg,3),L2=P(E.pos,3),col='#4aa8ff',ar=(a,b)=>{const g=Math.atan2(b[1]-a[1],b[0]-a[0]),s_=fs*.55;for(const[o,d]of[[a,0],[b,Math.PI]]){c.beginPath();c.moveTo(o[0],o[1]);c.lineTo(o[0]+Math.cos(g+d+.4)*s_,o[1]+Math.sin(g+d+.4)*s_);c.lineTo(o[0]+Math.cos(g+d-.4)*s_,o[1]+Math.sin(g+d-.4)*s_);c.closePath();c.fillStyle=col;c.fill();}};
   c.save();c.strokeStyle=col;c.lineWidth=Math.max(1,fs/9);
@@ -1376,14 +1574,15 @@ function evaDib(c,v,fs){
   lbl(c,'Alto '+E.alto.toFixed(1).replace('.',',')+' '+UNI(),B[0],(A[1]+B[1])/2,fs,col);lbl(c,'Ancho '+E.ancho.toFixed(1).replace('.',',')+' '+UNI(),(L1[0]+L2[0])/2,L1[1]-fs*.8,fs,col);c.restore();
 }
 function evaCard(){
+  if(EVA&&EVA.nv!==evaClave())EVA=null;
   if(!EVA)return null;const E=EVA,f1=n=>fm(n.toFixed(1)),u=UNI(),sel=E.sel;
   const mt=(t,v)=>h('div',{},h('small',{textContent:t}),h('b',{textContent:f1(v)+' '+u}));
   const sem=h('div',{className:'sem'},h('i',{}),h('span',{textContent:E.txt}));sem.firstChild.style.background=E.col;
   const nodos=[h('h5',{},'Evaluar sitio'),h('div',{className:'mt'},mt('Alto',E.alto),mt('Ancho',E.ancho)),sem];
   if(sel){nodos.push(h('div',{className:'sug',textContent:'Sugerido: Ø '+fm(sel.d)+' × '+fm(sel.L)+' '+u}));
-    nodos.push(h('small',{className:'n',textContent:'Hueso a cada lado: '+fm(EVA_LAT)+' '+u+' · Al nervio o seno: '+fm(SEG.m)+' '+u+(E.lim==='nervio'?' · el alto termina en el nervio':'')}));
+    nodos.push(h('small',{className:'n',textContent:'Hueso a cada lado: '+fm(EVA_LAT)+' '+u+(E.ver?' · Al nervio: '+fm(SEG.m)+' '+u:E.up<0?' · OJO: nervio sin trazar en este sitio, no se comprobó la distancia':'')+(E.lim==='nervio'?' · el alto termina en el nervio':'')}));
     const ch=h('div',{className:'ch'});for(const o of E.op){const b=h('button',{className:(o.d===sel.d&&o.L===sel.L?'on':''),textContent:fm(o.d)+' × '+fm(o.L)+(o.t==='justo'?' · justo':''),on:{click:()=>{E.sel={d:o.d,L:o.L};panelImp();}}});b.style.color=o.d===sel.d&&o.L===sel.L?'':(o.t==='justo'?'#ffe14a':'#4aff9a');ch.append(b);}nodos.push(ch);
-  }else nodos.push(h('small',{className:'n',textContent:'Ni el implante más pequeño ('+fm(DIAM[0])+' × '+fm(LONG[0])+') cabe con estos márgenes. Valora injerto o cambiar el sitio.'}));
+  }else nodos.push(h('small',{className:'n',textContent:'Ni el implante más pequeño ('+fm(DIAM[0])+' × '+fm(LONG[0])+') cabe con estos márgenes (hueso o distancia al nervio). Valora injerto o cambiar el sitio.'}));
   const bt=h('div',{className:'bt'});
   if(sel)bt.append(h('button',{className:'pri',textContent:'Colocar este implante',on:{click:()=>{const k=nuevoImp({x:E.x,y:E.y,z:E.z},false);k.d=E.sel.d;k.L=E.sel.L;k.eva={alto:+E.alto.toFixed(1),ancho:+E.ancho.toFixed(1),txt:E.txt};IMP.push(k);selImp=k.id;selPart='i';seguirImp(k);touch();panelImp();render();}}}));
   bt.append(h('button',{textContent:'Quitar medidas',on:{click:()=>{EVA=null;panelImp();render();}}}));nodos.push(bt);
@@ -1401,7 +1600,7 @@ function vv(x,y,z){x=Math.round(x);y=Math.round(y);z=Math.round(z);return(x<0||y
 const claseHU=h=>h>=1250?'D1':h>=750?'D2':h>=350?'D3':h>=150?'D4':'D5';
 let anC=new Map();
 function analisis(i){
-  const key=[i.x,i.y,i.z,i.bl,i.md,i.d,i.L,i.up,i.fdi,NERV.v,NERV.d,curve?curve.len:0].join('|'),hit=anC.get(i.id);
+  const key=[i.x,i.y,i.z,i.bl,i.md,i.d,i.L,i.up,i.fdi,NERV.v,NERV.d,curve?curve.len:0,sp].join('|'),hit=anC.get(i.id);
   if(hit&&hit.k===key)return hit.a;
   const e=ejeImp(i),H=[i.x,i.y,i.z],Lp=mm(i.L),r=mm(i.d/2),at=k=>[H[0]+e[0]*k,H[1]+e[1]*k,H[2]+e[2]*k],a={};
   // base perpendicular al eje para muestrear alrededor
@@ -2268,8 +2467,8 @@ function openPanel(t){$('side').classList.remove('off');$('bPanel').classList.ad
 function tab(t){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.tp').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));tab.cur=t;}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 $('bPanel').onclick=()=>{const o=$('side').classList.toggle('off');$('bPanel').classList.toggle('on',!o);if(!o&&!tab.cur)tab('tomas');};
-const mmOf=m=>(Math.hypot(m.b[0]-m.a[0],m.b[1]-m.a[1])*sp).toFixed(1);
-const valor=m=>m.t==='pol'?polAr(m.p)[0].toFixed(1)+' '+UNI()+'² · perím. '+polAr(m.p)[1].toFixed(1)+' '+UNI():m.t==='ang'?angOf(m.p).toFixed(1)+'°':m.t==='arr'?((MEAS.filter(x=>x.t==='arr').indexOf(m)+1)+'. '+(m.txt||'Hallazgo')):mmOf(m)+' '+UNI();
+const mmOf=m=>distMmV(m.a,m.b,m.v).toFixed(1);
+const valor=m=>m.t==='pol'?polAr(m.p,m.v)[0].toFixed(1)+' '+UNI()+'² · perím. '+polAr(m.p,m.v)[1].toFixed(1)+' '+UNI():m.t==='ang'?angOf(m.p).toFixed(1)+'°':m.t==='arr'?((MEAS.filter(x=>x.t==='arr').indexOf(m)+1)+'. '+(m.txt||'Hallazgo')):mmOf(m)+' '+UNI();
 function panel(){
   tomasBar();const pt=$('p-tomas');pt.replaceChildren();
   pt.append(h('button',{style:'width:100%;margin-bottom:8px',textContent:'+ Adjuntar radiografía (periapical / panorámica)…',on:{click:adjuntarRx}}));
@@ -2507,8 +2706,15 @@ function serialize(){return {plantilla:CASE.plantilla||'general',nervio:NERV,imp
 // avisos fijos del caso: críticos del lector (también van al informe) y de compatibilidad (solo en pantalla)
 const CRIT=/no trae escala de píxel|pórtico inclinado|orientación/;
 let AVF=[];
+const escAprox=cal=>['media','baja','aproximada'].includes(cal&&cal.confianza),AVI_APROX='Escala aproximada: las medidas pueden no ser exactas; verifique con una referencia conocida.';
+// al recalibrar, la separación entre cortes (st) solo cambia en proporción; si el archivo la traía y faltaba la del píxel, se conserva
+function stPara(newSp){
+  const st0=Number.isFinite(M.st)&&M.st>0?M.st:sp,c=M.calibracion;
+  if(c.zReal||(M.sinEscala&&Math.abs(st0-sp)>1e-6)){c.zReal=true;return st0;}
+  return +(st0*newSp/sp).toFixed(6);
+}
 function avisoFijo(){const e=$('aviso');if(!AVF.length){e.style.display='none';return;}
-  e.replaceChildren(h('div',{},...AVF.map(a=>h('div',{textContent:a.t}))),h('button',{textContent:'Entendido',on:{click:()=>{e.style.display='none';}}}));e.style.display='flex';}
+  e.replaceChildren(h('div',{},...AVF.map(a=>h('div',{textContent:a.t},...(a.acc?[h('button',{textContent:a.acc.n,on:{click:()=>{AVF=AVF.filter(x=>x!==a);avisoFijo();a.acc.f();}}})]:[])))),h('button',{textContent:'Entendido',on:{click:()=>{e.style.display='none';}}}));e.style.display='flex';}
 const UNI=()=>M&&M.sinEscala?'px':'mm'; // sin escala de píxel la regla sigue, pero en píxeles
 function remapCurvaVieja(s){ // casos sin marca de curva: columna vieja -> longitud de arco real (= columna nueva); devuelve cuántas medidas se movieron
   const o=arcoViejo(splineS(ordenArc(pts))),f=q=>colNueva(o,q),fx=p=>[f(p[0]),p[1]];let n=0;
@@ -2527,9 +2733,20 @@ function cargarDatos(r){ // atómico: si algo falla, vuelve al caso que estaba a
 }
 function cargarDatos0(r){
   M=r.meta;nx=M.nx;ny=M.ny;nz=M.nz;sp=M.sp;vol=r.vol instanceof Uint8Array?r.vol:new Uint8Array(r.vol);volId++;V3B=null;
+  if(!M.calibracion||typeof M.calibracion!=='object')M.calibracion={};
+  if(!Number.isFinite(M.calibracion.spOriginal)&&Number.isFinite(sp)&&sp>0)M.calibracion.spOriginal=sp;
   const avs=Array.isArray(M.avisos)?M.avisos:[];AVF=avs.filter(a=>CRIT.test(a)).map(t=>({t,inf:true}));
   if(!M.sinEscala&&avs.some(a=>/no trae escala de píxel/.test(a)))M.sinEscala=true; // casos guardados antes de la marca
-  const s=r.state;pts=[];curve=null;pano=null;tracing=false;tool=null;rul=null;dragM=null;hoverM=null;ai=0;cerrarPopAdj();zoomReset();
+  if(!M.sinEscala&&escAprox(M.calibracion))AVF.push({t:AVI_APROX,inf:true});
+  const s=r.state;pts=[];curve=null;pano=null;tracing=false;tool=null;rul=null;dragM=null;hoverM=null;ai=0;calDraft=null;panoWarnShown=false;cerrarPopAdj();zoomReset();
+  if(!s&&!M.sinEscala){
+    const sk=scannerKey(M),prof=sk&&CLIN.perfilesEscaner&&CLIN.perfilesEscaner[sk];
+    if(prof&&Number.isFinite(prof.factor)&&prof.factor>0.2&&prof.factor<5&&Math.abs(prof.factor-1)>0.0005){
+      const spAdj=+(M.calibracion.spOriginal*prof.factor).toFixed(6);
+      const nom=prof.etiqueta||sk;
+      AVF.push({t:'Hay una calibración guardada para '+nom+' (×'+prof.factor.toFixed(3)+'). No se ha aplicado. ',acc:{n:'Aplicar a este examen',f:()=>{M.calibracion.perfilAplicado=sk;aplicarCalibracionEscaner(spAdj,'Perfil guardado ('+nom+')',false);}}});
+    }
+  }
   L=1000;W=3000;G_GAM=1;G_SHP=0;G_INV=false;IMG_V={};$('lvl').value=L;$('wid').value=W;
   $('bTrace').classList.remove('on');['bRuler','bAng','bArr','bImp','bCor','bNer','bPol'].forEach(i=>$(i).classList.remove('on'));$('main').classList.remove('ruler');
   // 2026-11-16: un caso guardado ya trae su posición y su arcada: la arcada automática (~0,15 s) se calcula solo si se pide («Automático», implantes)
@@ -2794,7 +3011,12 @@ if($('dDiagCarp'))$('dDiagCarp').onclick=()=>ejecutarDiag('carpeta');
 if($('dDiagArch'))$('dDiagArch').onclick=()=>ejecutarDiag('archivo');
 async function voltearVol(eje){
   if(!vol)return toast('Abre primero un escáner');
-  const area=nx*ny;
+  const area=nx*ny,o24=Math.round(24/sp),esp=([x,y,z])=>eje==='x'?[nx-1-x,y,z]:[x,y,nz-1-z];
+  // las medidas de panorámica y transversal viven sobre la curva: se pasan a 3D antes de voltear y se reproyectan después
+  const enCurva=!curve?[]:MEAS.filter(m=>m.v==='P'||m.v==='X').map(m=>({m,c:m.v==='X'?[curve.x[m.k],curve.y[m.k],0]:null,
+    q:(m.p||[m.a,m.b]).map(([p,q])=>{if(m.v==='P'){const j=clamp(Math.round(p),0,curve.len-1);return[curve.x[j],curve.y[j],zHi-1-q];}
+      const o=p-o24;return[curve.x[m.k]+o*curve.nx[m.k],curve.y[m.k]+o*curve.ny[m.k],zHi-1-q];})}));
+  const aiPos=curve?[curve.x[ai],curve.y[ai],0]:null;
   if(eje==='z'){
     const tmp=new Uint8Array(area);
     for(let k=0,h=nz>>1;k<h;k++){
@@ -2805,7 +3027,9 @@ async function voltearVol(eje){
     }
     Z=clamp(nz-1-Z,0,nz-1);
     for(const im of IMP){im.z=nz-1-im.z;im.up=-(im.up||1);if(im.c)im.c.z=nz-1-im.c.z;}
-    if(NERV&&Array.isArray(NERV.p)){for(const p of NERV.p)if(Number.isFinite(p[2]))p[2]=nz-1-p[2];NERV.v=(NERV.v||0)+1;}
+    for(const p of NERV.p)p.z=nz-1-p.z;
+    [zLo,zHi]=[nz-zHi,nz-zLo];
+    Object.defineProperty(M,'zAuto',{value:nz-1-M.zAuto,configurable:true,writable:true});
   }else if(eje==='x'){
     for(let row=0,tot=ny*nz;row<tot;row++){
       const base=row*nx;
@@ -2813,13 +3037,28 @@ async function voltearVol(eje){
     }
     X=clamp(nx-1-X,0,nx-1);
     pts=pts.map(p=>[nx-1-p[0],p[1]]);
-    for(const im of IMP){im.x=nx-1-im.x;im.nx=-(im.nx||0);im.lado=-(im.lado||1);if(im.c)im.c.x=nx-1-im.c.x;}
-    if(NERV&&Array.isArray(NERV.p)){for(const p of NERV.p)if(Number.isFinite(p[0]))p[0]=nx-1-p[0];NERV.v=(NERV.v||0)+1;}
+    for(const im of IMP){im.x=nx-1-im.x;im.nx=-(im.nx||0);im.ty=-(im.ty||0);im.lado=-(im.lado||1);if(im.c)im.c.x=nx-1-im.c.x;}
+    for(const p of NERV.p)p.x=nx-1-p.x;
+    Object.defineProperty(M,'auto',{value:(M.auto||[]).map(p=>[nx-1-p[0],p[1]]),configurable:true,writable:true});
+  }
+  NERV.v=(NERV.v||0)+1;EVA=null;SEGM=null;
+  for(const m of MEAS){
+    delete m.lo;if(m.v!=='A'&&m.v!=='C'&&m.v!=='S')continue;
+    let f=null;
+    if(eje==='x'){if(m.v==='S')m.k=nx-1-m.k;else f=([p,q])=>[nx-1-p,q];}
+    else if(m.v==='A')m.k=nz-1-m.k;else f=([p,q])=>[p,nz-1-q];
+    if(f){if(m.a)m.a=f(m.a);if(m.b)m.b=f(m.b);if(m.p)m.p=m.p.map(f);}
   }
   if(api.voltearVolumen){try{await api.voltearVolumen(eje);}catch{}}
   volId++;V3B=null;
-  if(pts.length>1){buildCurve(true,zLo,zHi);if(curve){for(const im of IMP)if(im.ai!=null)im.ai=idxCurva(im.x,im.y);goAi(ai);}}
-  touch();panel();panelImp();render();v3PaneSoon(20);
+  if(pts.length>1){buildCurve(true,zLo,zHi);if(curve){
+    for(const{m,c,q}of enCurva){
+      if(m.v==='X')m.k=idxCurva(...esp(c));
+      const r=q.map(esp).map(([x,y,z])=>[m.v==='P'?idxCurva(x,y):o24+(x-curve.x[m.k])*curve.nx[m.k]+(y-curve.y[m.k])*curve.ny[m.k],zHi-1-z]);
+      if(m.p)m.p=r;else[m.a,m.b]=r;
+    }
+    for(const im of IMP)if(im.ai!=null)im.ai=idxCurva(im.x,im.y);goAi(aiPos?idxCurva(...esp(aiPos)):ai);}}
+  touch();clearTimeout(HIS.t);HIS.t=null;hisIni();panel();panelImp();render();v3PaneSoon(20);
   toast(eje==='z'?'Orientación arriba/abajo invertida (guarda con ⌘S para conservarla)':'Orientación derecha/izquierda invertida (guarda con ⌘S para conservarla)',4200);
 }
 if($('bFlipZ'))$('bFlipZ').onclick=()=>voltearVol('z');
@@ -2907,7 +3146,7 @@ function dMini(s){const p=planDist(s);
 function fit(cv){const p=cv.parentNode,W0=p.clientWidth,H0=p.clientHeight;if(!W0||!H0)return;const w=cv.width,h=cv.height;
   if(w<=1||h<=1){cv.style.width=cv.style.height='';return;}
   const k=Math.min(W0/w,H0/h);cv.style.width=(w*k).toFixed(2)+'px';cv.style.height=(h*k).toFixed(2)+'px';}
-const ajustaTodo=()=>['cA','cP','cX','cC','cS','cT'].forEach(i=>fit($(i)));
+const ajustaTodo=()=>{['cA','cP','cX','cC','cS','cT'].forEach(i=>fit($(i)));if(esc11On)aplicaEscala11();};
 {const ro=new ResizeObserver(()=>{ajustaTodo();tomasBar();renderGridSplitters();if(vol)renderSoon();});document.querySelectorAll('#grid .pane,#tomas').forEach(e=>ro.observe(e));}
 function renderGridSplitters(){
   const g=$('grid');if(!g)return;
@@ -3119,6 +3358,258 @@ dp.addEventListener('pointerdown',e=>{dragged=false;const grip=e.target.closest(
       DIST.order=[...lst.children].map(r=>r.dataset.id);setTimeout(()=>dragged=false,0);layoutDist();dp.innerHTML=dpHtml();guardaDist();};
     document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);}
 });
+// ---- calibración de escáner / formato y pantalla 1:1 (Opción A) ----
+function screenSig(){
+  return (screen.width||0)+'x'+(screen.height||0)+'@'+((window.devicePixelRatio||1).toFixed(2));
+}
+function pxMmPantalla(){
+  const m=CLIN&&CLIN.pantallaPxMm;
+  if(!m||typeof m!=='object')return null;
+  const v=m[screenSig()];
+  return (typeof v==='number'&&isFinite(v)&&v>=1.5&&v<=16)?v:null;
+}
+function scannerKey(meta){
+  const cal=meta&&meta.calibracion;
+  if(!cal)return '';
+  const txt=[cal.fabricante||'',cal.modelo||''].join(' ').trim();
+  if(!txt)return '';
+  return txt.toLowerCase().replace(/\s+/g,' ').slice(0,80);
+}
+function scannerLabel(meta){
+  const cal=meta&&meta.calibracion;
+  if(!cal)return '';
+  return [cal.fabricante||'',cal.modelo||''].filter(Boolean).join(' · ').trim();
+}
+function aplicaEscala11(){
+  const pxMm=pxMmPantalla();
+  if(!pxMm||!vol||!sp||(M&&M.sinEscala))return false;
+  for(const v in CV){
+    const cv=$(CV[v]);
+    if(!cv||cv.width<=1||cv.height<=1)continue;
+    const baseW=parseFloat(cv.style.width)||cv.clientWidth||cv.width;
+    if(baseW<=0)continue;
+    const targetW=cv.width*sp*pxMm;
+    const s=clamp(targetW/baseW,0.18,10);
+    ZM[v]={s,x:0,y:0};
+    aplicaZ(v);
+  }
+  return true;
+}
+function toggleEsc11(){
+  if(!vol)return;
+  if(M&&M.sinEscala){abrirCalDlg('esc');return toast('Calibra primero la escala del archivo para usar 1:1',3800);}
+  if(esc11On){
+    zoomReset();
+    toast('Escala 1:1 desactivada (ajustado a ventana)');
+    return;
+  }
+  const pxMm=pxMmPantalla();
+  if(!pxMm){
+    abrirCalDlg('pan');
+    toast('Calibra esta pantalla una sola vez (tarjeta o regla) para activar 1:1 real',4000);
+    return;
+  }
+  esc11On=true;
+  aplicaEscala11();
+  infoCaso();
+  toast('Escala 1:1 real activa para este monitor ('+pxMm.toFixed(2).replace('.',',')+' px/mm)');
+}
+let calTabCur='esc',calPanRefMm=85.6;
+function setCalTab(t){
+  calTabCur=t==='pan'?'pan':'esc';
+  $('calTabEscBtn').classList.toggle('on',calTabCur==='esc');
+  $('calTabPanBtn').classList.toggle('on',calTabCur==='pan');
+  $('calTabEsc').style.display=calTabCur==='esc'?'':'none';
+  $('calTabPan').style.display=calTabCur==='pan'?'':'none';
+  if(calTabCur==='pan')pintaCalPan();
+  else pintaCalEsc();
+}
+function pintaCalEsc(){
+  if(!M)return;
+  const cal=M.calibracion||{};
+  const b=$('calBadge');
+  b.classList.remove('ok','warn','err');
+  if(M.sinEscala){b.classList.add('err');b.textContent='✕ Sin escala';}
+  else if(escAprox(cal)){b.classList.add('warn');b.textContent='⚠ Escala aproximada';}
+  else{b.classList.add('ok');b.textContent='✓ Exacto';}
+  const fmt=cal.formato||'DICOM CBCT';
+  const eq=scannerLabel(M)||'No especificado en el archivo';
+  const spTxt=M.sinEscala?'No definida':(sp.toFixed(4).replace('.',',')+' mm/vx');
+  const spOrig=Number.isFinite(cal.spOriginal)?cal.spOriginal:sp;
+  const origTxt=Array.isArray(cal.pxOriginal)&&cal.pxOriginal.length===3
+    ?cal.pxOriginal.map(x=>Number(x).toFixed(3).replace('.',',')).join(' × ')+' mm'
+    :(spOrig?spOrig.toFixed(4).replace('.',',')+' mm':'—');
+  const corrTxt=Array.isArray(cal.correcciones)&&cal.correcciones.length?cal.correcciones.join(' · '):'Ninguna necesaria';
+  const rows=[
+    ['Formato detectado',fmt],
+    ['Equipo / Escáner',eq],
+    ['Escala activa',spTxt],
+    ['Origen XY',cal.fuenteManual||cal.fuenteXY||'Cabecera del archivo'],
+    ['Origen Z (cortes)',cal.fuenteZ||'Automático'],
+    ['Vóxel original del archivo',origTxt],
+    ['Correcciones geométricas',corrTxt]
+  ];
+  if(Number.isFinite(cal.tiltGrados)&&Math.abs(cal.tiltGrados)>=0.5)rows.push(['Inclinación de pórtico',cal.tiltGrados.toFixed(1).replace('.',',')+'° (corregida)']);
+  if(Number.isFinite(cal.magnificacion)&&Math.abs(cal.magnificacion-1)>0.01)rows.push(['Magnificación compensada','÷ '+cal.magnificacion.toFixed(3).replace('.',',')]);
+  $('calMetaBox').innerHTML=rows.map(([k,v])=>`<div class="cal-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+
+  const sk=scannerKey(M),prof=sk&&CLIN.perfilesEscaner&&CLIN.perfilesEscaner[sk];
+  const pInfo=$('calPerfilInfo');
+  if(prof&&Number.isFinite(prof.factor)){
+    pInfo.style.display='';
+    pInfo.innerHTML=`Perfil guardado para <b>${esc(prof.etiqueta||sk)}</b>: factor <b>×${prof.factor.toFixed(3).replace('.',',')}</b> <button type="button" id="calDelProf" style="float:right;padding:2px 8px;font-size:11px;margin-top:-2px">Quitar perfil</button>`;
+    const dpBtn=$('calDelProf');
+    if(dpBtn)dpBtn.onclick=async()=>{
+      if(CLIN.perfilesEscaner)delete CLIN.perfilesEscaner[sk];
+      await api.cfgGuardar(CLIN).catch(()=>{});
+      toast('Perfil de calibración eliminado para '+(prof.etiqueta||sk));
+      pintaCalEsc();
+    };
+  }else pInfo.style.display='none';
+
+  $('calSpManual').value=sp?+sp.toFixed(4):0.2;
+  const hayOrig=Number.isFinite(cal.spOriginal)&&cal.spOriginal>0&&Math.abs(cal.spOriginal-sp)>1e-5;
+  $('calResetOrig').style.display=hayOrig?'':'none';
+
+  const dBox=$('calDraftBox');
+  if(calDraft&&calDraft.lenVx>0){
+    dBox.style.display='';
+    $('calPick2').classList.remove('pri');
+    $('calPick2').textContent='Volver a marcar 2 puntos…';
+    $('calDraftVista').textContent=NOM[calDraft.v]||calDraft.v;
+    if(!$('calRealMm').value)$('calRealMm').value=calDraft.lenMm>0?calDraft.lenMm.toFixed(1):'21';
+    const wrap=$('calSaveProfWrap');
+    if(sk){
+      wrap.style.display='';
+      $('calSaveProfLbl').textContent='Guardar este ajuste para futuros escáneres de '+scannerLabel(M);
+    }else{
+      wrap.style.display='none';
+      $('calSaveProf').checked=false;
+    }
+    pintaCalPreview();
+  }else{
+    dBox.style.display='none';
+    $('calPick2').classList.add('pri');
+    $('calPick2').textContent='Marcar 2 puntos en un corte…';
+  }
+}
+function pintaCalPreview(){
+  if(!calDraft||!calDraft.lenVx)return;
+  const real=parseFloat($('calRealMm').value);
+  const el=$('calPrev');
+  $('calChips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',Math.abs(parseFloat(b.dataset.mm)-real)<0.05));
+  if(!isFinite(real)||real<=0){el.textContent='Ingresa la longitud real en milímetros.';return;}
+  const newSp=real/calDraft.lenVx;
+  const factor=sp>0?newSp/sp:1;
+  const medTxt=M&&M.sinEscala?(calDraft.lenVx.toFixed(1)+' px'):(calDraft.lenMm.toFixed(1).replace('.',',')+' mm');
+  el.innerHTML=`Medía <b>${medTxt}</b> → pasará a <b>${real.toFixed(1).replace('.',',')} mm</b> · nuevo vóxel <b>${newSp.toFixed(4).replace('.',',')} mm/vx</b> (×${factor.toFixed(3).replace('.',',')})`;
+}
+async function aplicarCalibracionEscaner(newSp,fuente,guardarPerfil){
+  if(!vol||!M||!isFinite(newSp)||newSp<0.01||newSp>10)return toast('Escala fuera de rango (0,01–10 mm/vx)');
+  const cal=M.calibracion||(M.calibracion={});
+  const spOrig=Number.isFinite(cal.spOriginal)&&cal.spOriginal>0?cal.spOriginal:sp;
+  const factor=spOrig>0?newSp/spOrig:1;
+  const newSt=stPara(newSp);
+  sp=newSp;M.sp=newSp;M.st=newSt;M.sinEscala=false;EVA=null;
+  cal.confianza='alta';cal.fuenteManual=fuente;cal.factorEscala=factor;
+  if(api.actualizarEscala){
+    try{await api.actualizarEscala(newSp,fuente,factor,newSt);}catch(e){console.warn('actualizarEscala',e);}
+  }
+  const sk=scannerKey(M);
+  if(guardarPerfil&&sk){
+    if(!CLIN.perfilesEscaner||typeof CLIN.perfilesEscaner!=='object')CLIN.perfilesEscaner={};
+    CLIN.perfilesEscaner[sk]={factor,etiqueta:scannerLabel(M),actualizado:new Date().toISOString()};
+    await api.cfgGuardar(CLIN).catch(()=>{});
+  }
+  if(curve)buildPano();
+  if(esc11On)aplicaEscala11();
+  AVF=AVF.filter(a=>!/no trae escala de píxel/.test(a.t)&&a.t!==AVI_APROX&&!a.acc);
+  if(Math.abs(newSt-newSp)>1e-6&&!AVF.some(a=>a.z))AVF.push({z:true,inf:true,t:'La separación entre cortes es distinta del píxel: no confíe en las distancias de implantes y nervio.'});
+  avisoFijo();
+  calDraft=null;
+  touch();panel();panelImp();infoCaso();render();
+  pintaCalEsc();
+  toast('Escala calibrada: '+newSp.toFixed(3).replace('.',',')+' mm/vx'+(guardarPerfil&&sk?' · guardada para '+scannerLabel(M):''),4200);
+}
+function pintaCalPan(){
+  const rng=$('calPxRng');
+  const pxMm=parseFloat(rng.value)||4.2;
+  const pxW=Math.round(calPanRefMm*pxMm);
+  const card=$('calCardVis');
+  card.classList.toggle('ruler',calPanRefMm<60);
+  card.style.width=pxW+'px';
+  $('calCardTxt').textContent=calPanRefMm.toFixed(calPanRefMm%1?1:0).replace('.',',')+' mm';
+  const dpi=pxMm*25.4;
+  $('calPanInfo').textContent=pxMm.toFixed(2).replace('.',',')+' px CSS/mm · ~'+Math.round(dpi)+' DPI lógicos · ancho en pantalla '+pxW+' px';
+  $('calPanSig').textContent=screenSig();
+  const saved=pxMmPantalla();
+  $('calPanReset').style.display=saved?'':'none';
+}
+function abrirCalDlg(tab){
+  if(!vol&&tab!=='pan')return;
+  const saved=pxMmPantalla();
+  $('calPxRng').value=(saved||4.20).toFixed(2);
+  if(M)pintaCalEsc();
+  setCalTab(tab||'esc');
+  $('calDlg').classList.remove('off');
+}
+function cerrarCalDlg(){$('calDlg').classList.add('off');}
+if($('calChip'))$('calChip').onclick=()=>abrirCalDlg('esc');
+if($('bEsc11'))$('bEsc11').onclick=toggleEsc11;
+$('calTabEscBtn').onclick=()=>setCalTab('esc');
+$('calTabPanBtn').onclick=()=>setCalTab('pan');
+$('calCerrar').onclick=cerrarCalDlg;
+$('calPick2').onclick=()=>{cerrarCalDlg();calDraft=null;setTool('cal');toast('Haz clic en los 2 extremos del objeto de referencia conocido en cualquier corte',4200);};
+$('calCancelDraft').onclick=()=>{calDraft=null;pintaCalEsc();};
+$('calChips').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('calRealMm').value=b.dataset.mm;pintaCalPreview();});
+$('calRealMm').oninput=pintaCalPreview;
+$('calApplyDraft').onclick=()=>{
+  if(!calDraft||!calDraft.lenVx)return;
+  const real=parseFloat($('calRealMm').value);
+  if(!isFinite(real)||real<=0)return toast('Escribe una longitud válida en mm');
+  const newSp=real/calDraft.lenVx;
+  aplicarCalibracionEscaner(newSp,'Calibración 2 puntos ('+real.toFixed(1)+' mm)',$('calSaveProf').checked);
+};
+$('calApplyManual').onclick=()=>{
+  const v=parseFloat($('calSpManual').value);
+  if(!isFinite(v)||v<0.01||v>10)return toast('Vóxel fuera de rango (0,01–10 mm)');
+  aplicarCalibracionEscaner(v,'Vóxel manual ('+v.toFixed(4)+' mm)',false);
+};
+$('calResetOrig').onclick=()=>{
+  const spOrig=M&&M.calibracion&&M.calibracion.spOriginal;
+  if(Number.isFinite(spOrig)&&spOrig>0){
+    aplicarCalibracionEscaner(spOrig,'Escala original del archivo',false);
+    if(M&&M.calibracion)delete M.calibracion.fuenteManual;
+    pintaCalEsc();
+  }
+};
+$('calRefObj').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  calPanRefMm=parseFloat(b.dataset.ref)||85.6;
+  $('calRefObj').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  pintaCalPan();
+});
+$('calPxRng').oninput=pintaCalPan;
+$('calPxMenos').onclick=()=>{$('calPxRng').value=clamp(parseFloat($('calPxRng').value)-0.05,2,9).toFixed(2);pintaCalPan();};
+$('calPxMas').onclick=()=>{$('calPxRng').value=clamp(parseFloat($('calPxRng').value)+0.05,2,9).toFixed(2);pintaCalPan();};
+$('calPanSave').onclick=async()=>{
+  const pxMm=parseFloat($('calPxRng').value);
+  if(!isFinite(pxMm)||pxMm<1.5)return;
+  if(!CLIN.pantallaPxMm||typeof CLIN.pantallaPxMm!=='object')CLIN.pantallaPxMm={};
+  CLIN.pantallaPxMm[screenSig()]=+pxMm.toFixed(3);
+  await api.cfgGuardar(CLIN).catch(()=>{});
+  cerrarCalDlg();
+  if(vol&&!(M&&M.sinEscala)){esc11On=true;aplicaEscala11();infoCaso();}
+  toast('Pantalla calibrada ('+pxMm.toFixed(2).replace('.',',')+' px/mm) · 1:1 activado',3800);
+};
+$('calPanReset').onclick=async()=>{
+  if(CLIN.pantallaPxMm)delete CLIN.pantallaPxMm[screenSig()];
+  await api.cfgGuardar(CLIN).catch(()=>{});
+  if(esc11On)zoomReset();
+  pintaCalPan();
+  toast('Calibración de esta pantalla eliminada');
+};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('calDlg').classList.contains('off')){cerrarCalDlg();e.stopPropagation();}},true);
+
 layoutDist();
 (async()=>{CLIN=(await api.cfgLeer())||{};aplicarTema(CLIN.tema||'dark');if(api.infoEquipo){try{HW_INFO=(await api.infoEquipo())||HW_INFO;}catch{}}aplicarCalidad3D(CLIN.calidad3d||'auto',false);if(Number.isFinite(CLIN.impOp))impOp=clamp(CLIN.impOp,0,1);if(typeof CLIN.impSeguir==='boolean')impSeguir=CLIN.impSeguir;if(CLIN.sinGuia!==true)$('guiaBar').classList.add('on');
 if(distValida(CLIN.dist)){const d=CLIN.dist;DIST={order:[...d.order],vis:{...d.vis},tomas:d.tomas,struct:d.struct,size:d.size,...(Array.isArray(d.colW)?{colW:[...d.colW]}:{}),...(Array.isArray(d.rowH)?{rowH:[...d.rowH]}:{})};layoutDist();}recientes();drvRefrescar(false);const i=await api.inicial();if(i.vdc)abrirVdc(i.vdc);else if(i.dir)abrirDicom(i.dir);})();

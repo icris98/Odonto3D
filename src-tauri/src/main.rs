@@ -124,6 +124,19 @@ fn leer_recientes(app: &AppHandle) -> Vec<Reciente> {
         .collect()
 }
 
+fn write_atomic_str(path: &Path, content: &str) -> bool {
+    let tmp = path.with_extension("json.tmp");
+    if fs::write(&tmp, content).is_err() {
+        return false;
+    }
+    if fs::rename(&tmp, path).is_err() {
+        let ok = fs::write(path, content).is_ok();
+        let _ = fs::remove_file(&tmp);
+        return ok;
+    }
+    true
+}
+
 fn add_reciente(app: &AppHandle, tipo: &str, ruta: &Path, nombre: &str) {
     let ruta_str = ruta.to_string_lossy().to_string();
     let mut l: Vec<Reciente> = leer_recientes(app)
@@ -141,7 +154,7 @@ fn add_reciente(app: &AppHandle, tipo: &str, ruta: &Path, nombre: &str) {
     );
     l.truncate(30);
     if let Ok(json) = serde_json::to_string(&l) {
-        let _ = fs::write(rec_file(app), json);
+        let _ = write_atomic_str(&rec_file(app), &json);
     }
 }
 
@@ -166,7 +179,16 @@ fn clean_filename(s: &str, fallback: &str) -> String {
 
 fn stash_vol(state: &AppState, vol: Vec<u8>) -> u64 {
     let id = state.next_vol_id.fetch_add(1, Ordering::Relaxed);
-    state.pending_vols.lock().unwrap().insert(id, vol);
+    let mut map = state.pending_vols.lock().unwrap();
+    // Evita fugas de cientos de MB si una carga anterior fue cancelada antes de obtener_volumen.
+    while map.len() >= 2 {
+        if let Some(oldest) = map.keys().min().copied() {
+            map.remove(&oldest);
+        } else {
+            break;
+        }
+    }
+    map.insert(id, vol);
     id
 }
 
@@ -196,6 +218,45 @@ fn voltear_volumen(state: State<'_, AppState>, eje: String) -> Result<Value, Str
 }
 
 #[tauri::command]
+fn actualizar_escala(
+    state: State<'_, AppState>,
+    sp: f64,
+    st: Option<f64>,
+    fuente: Option<String>,
+    factor: Option<f64>,
+) -> Result<Value, String> {
+    if !sp.is_finite() || sp < 0.01 || sp > 10.0 {
+        return Ok(json!({ "ok": false, "error": "Escala fuera de rango válido (0.01–10 mm/vx)" }));
+    }
+    let mut guard = state.cur.lock().unwrap();
+    let Some(cur) = guard.as_mut() else {
+        return Ok(json!({ "ok": false, "error": "No hay ningún caso abierto" }));
+    };
+    if let Some(obj) = cur.meta.as_object_mut() {
+        obj.insert("sp".to_string(), json!(sp));
+        let st = st.filter(|v| v.is_finite() && *v > 0.0 && *v <= 20.0).unwrap_or(sp);
+        obj.insert("st".to_string(), json!(st));
+        obj.remove("sinEscala");
+        let cal = obj
+            .entry("calibracion".to_string())
+            .or_insert_with(|| json!({}));
+        if let Some(co) = cal.as_object_mut() {
+            co.insert("confianza".to_string(), json!("alta"));
+                if (st - sp).abs() > 1e-6 {
+                    co.insert("zReal".to_string(), json!(true));
+                }
+            if let Some(ref f) = fuente {
+                co.insert("fuenteManual".to_string(), json!(f));
+            }
+            if let Some(k) = factor.filter(|x| x.is_finite() && *x > 0.0) {
+                co.insert("factorEscala".to_string(), json!(k));
+            }
+        }
+    }
+    Ok(json!({ "ok": true, "sp": sp }))
+}
+
+#[tauri::command]
 async fn abrir(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -214,8 +275,11 @@ async fn abrir(
                     app_clone
                         .dialog()
                         .file()
-                        .set_title("Abrir DICOM comprimido (.zip / .dcm)")
-                        .add_filter("Tomografía comprimida o DICOM", &["zip", "rar", "dcm", "ima"])
+                        .set_title("Abrir tomografía (.zip / .rar / .dcm / .nii / .nrrd / .mhd)")
+                        .add_filter(
+                            "Tomografía 3D",
+                            &["zip", "rar", "dcm", "ima", "nii", "gz", "nrrd", "nhdr", "mhd", "mha"],
+                        )
                         .blocking_pick_file()
                 } else {
                     app_clone
@@ -895,8 +959,7 @@ fn cfg_leer(app: AppHandle) -> Value {
 fn cfg_guardar(app: AppHandle, cfg: Value) -> bool {
     serde_json::to_string(&cfg)
         .ok()
-        .and_then(|s| fs::write(cfg_file(&app), s).ok())
-        .is_some()
+        .is_some_and(|s| write_atomic_str(&cfg_file(&app), &s))
 }
 
 #[tauri::command]
@@ -1073,6 +1136,7 @@ fn inicial(state: State<'_, AppState>) -> Value {
 
 #[tauri::command]
 fn carga_fallo(state: State<'_, AppState>) -> bool {
+    state.pending_vols.lock().unwrap().clear();
     let prev = state.ant_cur.lock().unwrap().take();
     *state.cur.lock().unwrap() = prev;
     true
@@ -1825,6 +1889,7 @@ fn main() {
             abrir_vdc,
             obtener_volumen,
             voltear_volumen,
+            actualizar_escala,
             guardar,
             enviar_nube,
             exportar_dicom,
@@ -1928,5 +1993,17 @@ mod pruebas_archivos_privados {
         );
         let dev_exe = Path::new("/tmp/target/debug/scan3d-rust");
         assert_eq!(detectar_bundle_app(dev_exe), None);
+    }
+
+    #[test]
+    fn stash_vol_limita_memoria_pendiente_a_dos_volumenes() {
+        let st = AppState::default();
+        let id1 = stash_vol(&st, vec![1u8; 64]);
+        let id2 = stash_vol(&st, vec![2u8; 64]);
+        let id3 = stash_vol(&st, vec![3u8; 64]);
+        let map = st.pending_vols.lock().unwrap();
+        assert_eq!(map.len(), 2);
+        assert!(!map.contains_key(&id1), "debe desalojar el volumen antiguo no reclamado");
+        assert!(map.contains_key(&id2) && map.contains_key(&id3));
     }
 }

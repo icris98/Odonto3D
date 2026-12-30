@@ -176,6 +176,48 @@ impl ServerState {
         c.last_used = Instant::now();
         Ok(())
     }
+
+    fn update_scale(
+        &self,
+        id: &str,
+        sp: f64,
+        st: Option<f64>,
+        fuente: Option<String>,
+        factor: Option<f64>,
+        dueno: &str,
+    ) -> Result<f64, String> {
+        if !sp.is_finite() || sp < 0.01 || sp > 10.0 {
+            return Err("Escala fuera de rango válido (0.01–10 mm/vx)".to_string());
+        }
+        let mut map = self.cases.lock().unwrap();
+        let c = map
+            .get_mut(id)
+            .filter(|c| c.dueno == dueno)
+            .ok_or_else(|| "Sesión expirada. Vuelve a cargar el escáner.".to_string())?;
+        if let Some(obj) = c.meta.as_object_mut() {
+            obj.insert("sp".to_string(), json!(sp));
+            let st = st.filter(|v| v.is_finite() && *v > 0.0 && *v <= 20.0).unwrap_or(sp);
+            obj.insert("st".to_string(), json!(st));
+            obj.remove("sinEscala");
+            let cal = obj
+                .entry("calibracion".to_string())
+                .or_insert_with(|| json!({}));
+            if let Some(co) = cal.as_object_mut() {
+                co.insert("confianza".to_string(), json!("alta"));
+                    if (st - sp).abs() > 1e-6 {
+                        co.insert("zReal".to_string(), json!(true));
+                    }
+                if let Some(ref f) = fuente {
+                    co.insert("fuenteManual".to_string(), json!(f));
+                }
+                if let Some(k) = factor.filter(|x| x.is_finite() && *x > 0.0) {
+                    co.insert("factorEscala".to_string(), json!(k));
+                }
+            }
+        }
+        c.last_used = Instant::now();
+        Ok(sp)
+    }
 }
 
 async fn index_html() -> Html<String> {
@@ -243,7 +285,21 @@ async fn upload_study(
                 }
             })
             .collect();
-        let out_path = tmp.path().join(format!("{idx:05}_{safe_name}"));
+        let lower_safe = safe_name.to_ascii_lowercase();
+        let preserve_name = lower_safe.ends_with(".mhd")
+            || lower_safe.ends_with(".mha")
+            || lower_safe.ends_with(".nhdr")
+            || lower_safe.ends_with(".nrrd")
+            || lower_safe.ends_with(".raw")
+            || lower_safe.ends_with(".zraw")
+            || lower_safe.ends_with(".nii")
+            || lower_safe.ends_with(".nii.gz");
+        let direct = tmp.path().join(&safe_name);
+        let out_path = if preserve_name && !direct.exists() {
+            direct
+        } else {
+            tmp.path().join(format!("{idx:05}_{safe_name}"))
+        };
         let mut file = match File::create(&out_path) {
             Ok(f) => f,
             Err(e) => {
@@ -457,6 +513,26 @@ async fn flip_study_volume(
     }
 }
 
+#[derive(Deserialize)]
+struct ScaleReq {
+    sp: f64,
+    st: Option<f64>,
+    fuente: Option<String>,
+    factor: Option<f64>,
+}
+
+async fn update_study_scale(
+    State(state): State<Arc<ServerState>>,
+    Extension(Sesion(dueno)): Extension<Sesion>,
+    Path(id): Path<String>,
+    Json(req): Json<ScaleReq>,
+) -> Response {
+    match state.update_scale(&id, req.sp, req.st, req.fuente, req.factor, &dueno) {
+        Ok(sp) => Json(json!({ "ok": true, "sp": sp })).into_response(),
+        Err(msg) => (StatusCode::BAD_REQUEST, Json(json!({ "ok": false, "error": msg }))).into_response(),
+    }
+}
+
 // ---------------- control de acceso ----------------
 // Sin la clave nadie puede subir, ver ni descargar escaneres. Ademas:
 //  - Solo se aceptan peticiones de esta misma pagina (sin CORS abierto, Origin comprobado).
@@ -606,6 +682,7 @@ fn construir_app(state: Arc<ServerState>) -> Router {
         .route("/api/upload", post(upload_study))
         .route("/api/volume/{id}", get(get_volume))
         .route("/api/flip/{id}", post(flip_study_volume))
+        .route("/api/scale/{id}", post(update_study_scale))
         .route("/api/save/{id}", post(save_oim_download))
         .route("/api/export-dicom/{id}", post(export_dicom_download))
         .layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES))
@@ -810,5 +887,43 @@ mod pruebas {
         assert!(iguales_tiempo_constante(b"abc", b"abc"));
         assert!(!iguales_tiempo_constante(b"abc", b"abd"));
         assert!(!iguales_tiempo_constante(b"abc", b"abcd"));
+    }
+
+    #[tokio::test]
+    async fn actualizar_escala_respeta_sesion_y_persiste_en_meta() {
+        let (app, st) = app();
+        let c1 = cookie(&entrar(&app, CLAVE).await);
+        let c2 = cookie(&entrar(&app, CLAVE).await);
+        let t1 = c1.split_once('=').unwrap().1.to_string();
+        let id = st.put(json!({"nx":2,"ny":2,"nz":2,"sp":0.2,"sinEscala":true}), vec![1; 8], &t1);
+
+        let body = json!({"sp": 0.16, "fuente": "Calibración 2 puntos", "factor": 0.8}).to_string();
+        let bad = pedir(
+            &app,
+            HttpReq::post(&format!("/api/scale/{id}"))
+                .header(header::HOST, "visor.clinica.cl")
+                .header(header::COOKIE, &c2)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(body.clone()))
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(bad.status(), StatusCode::BAD_REQUEST);
+
+        let ok = pedir(
+            &app,
+            HttpReq::post(&format!("/api/scale/{id}"))
+                .header(header::HOST, "visor.clinica.cl")
+                .header(header::COOKIE, &c1)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(body))
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(ok.status(), StatusCode::OK);
+        let (meta, _) = st.get_case(&id, &t1).unwrap();
+        assert!((meta["sp"].as_f64().unwrap() - 0.16).abs() < 1e-9);
+        assert!(meta.get("sinEscala").is_none());
+        assert_eq!(meta["calibracion"]["confianza"], "alta");
     }
 }

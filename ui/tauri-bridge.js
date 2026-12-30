@@ -45,6 +45,12 @@
     }),
     rutaDeArchivo: () => '',
     voltearVolumen: (eje) => invoke('voltear_volumen', { eje }),
+    actualizarEscala: (sp, fuente, factor, st) => invoke('actualizar_escala', {
+      sp: Number(sp),
+      st: Number(st) || null,
+      fuente: fuente || null,
+      factor: (typeof factor === 'number' && isFinite(factor)) ? factor : null,
+    }),
     diagnostico: (modo) => invoke('generar_diagnostico', { modo: modo || null }),
     onMenu: (fn) => { event.listen('menu', (e) => fn(e.payload)); },
     onAbrirVdc: (fn) => { event.listen('abrir-vdc', (e) => fn(e.payload)); },

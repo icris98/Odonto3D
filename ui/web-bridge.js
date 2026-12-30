@@ -49,7 +49,7 @@
     abrir: async (_dir, sec, modo) => {
       const files = await pickFiles(
         modo === 'archivo'
-          ? { accept: '.zip,.rar,.dcm,.ima', multiple: true }
+          ? { accept: '.zip,.rar,.dcm,.ima,.nii,.gz,.nrrd,.nhdr,.mhd,.mha', multiple: true }
           : { directory: true, multiple: true }
       );
       return uploadFiles(files, sec);
@@ -136,7 +136,7 @@
     inicial: async () => ({ dir: null, vdc: null }),
     cargaFallo: async () => true,
     sucio: () => {},
-    buscarActualizacion: async () => ({ actual: '1.7.0-web', nueva: false }),
+    buscarActualizacion: async () => ({ actual: '1.8.0-web', nueva: false }),
     prepararActualizacion: async () => ({ ok: false }),
     instalarActualizacion: async () => { throw new Error('No disponible en la versión web'); },
     diagnostico: async () => ({ error: 'Disponible en la aplicación de escritorio (Mac y Windows).' }),
@@ -155,6 +155,20 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ eje }),
+      });
+      return r.json().catch(() => ({ ok: false }));
+    },
+    actualizarEscala: async (sp, fuente, factor, st) => {
+      if (!curSessionId) return { ok: false };
+      const r = await fetch('/api/scale/' + encodeURIComponent(curSessionId), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sp: Number(sp),
+          st: Number(st) || null,
+          fuente: fuente || null,
+          factor: (typeof factor === 'number' && isFinite(factor)) ? factor : null,
+        }),
       });
       return r.json().catch(() => ({ ok: false }));
     },

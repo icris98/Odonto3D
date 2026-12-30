@@ -8,8 +8,9 @@ on:
 
 jobs:
   build:
+    name: build (${{ matrix.label }})
     permissions:
-      contents: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -19,11 +20,19 @@ jobs:
             args: '--bundles dmg'
             papel: instalador-macos
             instalador: target/release/bundle/dmg/*.dmg
+            archivos: |
+              target/release/bundle/dmg/*.dmg
+              target/release/bundle/dmg/*.dmg.sig
+              ui/style-override.css
+              ui/style-override.css.sig
           - platform: windows-latest
             label: Windows-x64
             args: '--bundles nsis'
             papel: instalador-windows
             instalador: target/release/bundle/nsis/*-setup.exe
+            archivos: |
+              target/release/bundle/nsis/*-setup.exe
+              target/release/bundle/nsis/*-setup.exe.sig
 
     runs-on: ${{ matrix.platform }}
 
@@ -41,11 +50,11 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      - name: Pruebas del motor y servidor web
+        run: cargo test --workspace
+
       - name: Build Scan 3D installer
         run: npx tauri build ${{ matrix.args }}
-
-      - name: Pruebas del motor
-        run: cargo test -p scan3d-core
 
       - name: Firmar instalador y parche de estilo
         shell: bash
@@ -68,20 +77,36 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: scan3d-${{ matrix.label }}
-          path: |
-            target/release/bundle/dmg/*.dmg
-            target/release/bundle/nsis/*-setup.exe
+          overwrite: true
+          path: ${{ matrix.archivos }}
 
-      - name: Publish to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+  # Un solo trabajo publica, y solo si Mac y Windows terminaron bien: asi ninguna version sale a medias.
+  # Si GitHub no asigna equipo Mac, usar "Re-run failed jobs": conserva lo de Windows y publica al terminar.
+  publicar:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: salida
+      - name: Comprobar que estan los dos instaladores
+        run: |
+          find salida -type f
+          for patron in '*.dmg' '*-setup.exe'; do
+            test -n "$(find salida -type f -name "$patron")" || { echo "::error::Falta $patron"; exit 1; }
+          done
+      - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
           draft: false
           generate_release_notes: true
           files: |
-            target/release/bundle/dmg/*.dmg
-            target/release/bundle/dmg/*.dmg.sig
-            target/release/bundle/nsis/*-setup.exe
-            target/release/bundle/nsis/*-setup.exe.sig
-            ui/style-override.css
-            ui/style-override.css.sig
+            salida/**/*.dmg
+            salida/**/*.dmg.sig
+            salida/**/*.exe
+            salida/**/*.exe.sig
+            salida/**/style-override.css
+            salida/**/style-override.css.sig

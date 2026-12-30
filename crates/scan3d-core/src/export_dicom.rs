@@ -213,6 +213,9 @@ pub fn write_dicom_zip(
     if nx == 0 || ny == 0 || nz == 0 || !sp.is_finite() || sp <= 0.0 {
         return Err("Los metadatos del volumen no son válidos para exportar a DICOM.".to_string());
     }
+    if meta.get("sinEscala").and_then(|v| v.as_bool()).unwrap_or(false) {
+        return Err("Este examen no tiene escala en mm: calíbrelo antes de exportar a DICOM.".to_string());
+    }
     let area = nx * ny;
     if vol.len() != area * nz {
         return Err("El volumen no coincide con las dimensiones indicadas.".to_string());
@@ -222,7 +225,8 @@ pub fn write_dicom_zip(
     let study_uid = nuevo_uid();
     let series_uid = nuevo_uid();
     let frame_uid = nuevo_uid();
-    let base_raw = carpeta
+    // en la exportación anónima ni la carpeta del ZIP puede llevar el nombre del paciente
+    let base_raw = if anonimo { Some("estudio-anonimo") } else { carpeta }
         .map(|s| s.to_string())
         .or_else(|| destino.file_stem().and_then(|s| s.to_str()).map(|s| s.to_string()))
         .unwrap_or_else(|| "estudio".to_string());
@@ -335,5 +339,17 @@ mod tests {
         for (a, b) in loaded.vol.iter().zip(vol.iter()) {
             assert!((*a as i32 - *b as i32).abs() <= 1);
         }
+    }
+
+    #[test]
+    fn anonimo_sin_nombre_y_sin_escala_no_se_exporta() {
+        let dir = tempfile::tempdir().unwrap();
+        let zip_path = dir.path().join("a.zip");
+        let meta = serde_json::json!({ "nx": 2, "ny": 2, "nz": 1, "sp": 0.2 });
+        write_dicom_zip(&zip_path, &meta, &[0u8; 4], true, Some("Juan Perez")).unwrap();
+        let z = zip::ZipArchive::new(File::open(&zip_path).unwrap()).unwrap();
+        assert!(z.file_names().all(|n| !n.contains("Juan") && n.starts_with("estudio-anonimo/")));
+        let sin = serde_json::json!({ "nx": 2, "ny": 2, "nz": 1, "sp": 1.0, "sinEscala": true });
+        assert!(write_dicom_zip(&zip_path, &sin, &[0u8; 4], false, None).is_err());
     }
 }
